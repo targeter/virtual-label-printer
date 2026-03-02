@@ -12,7 +12,8 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "VirtualLabelPrinter",
-            path: "Sources/VirtualLabelPrinter"
+            path: "Sources/VirtualLabelPrinter",
+            exclude: ["AGENTS.md"]
         )
     ]
 )
