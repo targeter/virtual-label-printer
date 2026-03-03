@@ -12,8 +12,23 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "VirtualLabelPrinter",
-            path: "Sources/VirtualLabelPrinter",
-            exclude: ["AGENTS.md"]
+            path: ".",
+            exclude: [
+                "AGENTS.md",
+                "App/AGENTS.md",
+                "App/Resources",
+                "README.md",
+                "Tests",
+                "dist",
+                "VirtualLabelPrinter.xcodeproj",
+                "scripts"
+            ],
+            sources: ["App", "Core"]
+        ),
+        .testTarget(
+            name: "VirtualLabelPrinterTests",
+            dependencies: ["VirtualLabelPrinter"],
+            path: "Tests/VirtualLabelPrinterTests"
         )
     ]
 )

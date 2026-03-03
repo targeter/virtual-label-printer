@@ -2,45 +2,6 @@ import Foundation
 import Network
 import Security
 
-enum ServerEvent {
-    case serverStarted(httpPort: UInt16, httpsPort: UInt16)
-    case serverFailed(String)
-    case request(method: String, path: String, bodyPreview: String)
-    case labelPreview(zpl: String, imageData: Data, printerName: String)
-}
-
-struct ServerPrinter {
-    let id: UUID
-    let name: String
-    let labelDimensions: String
-}
-
-struct BrowserPrintDevice: Codable {
-    let name: String
-    let uid: String
-    let connection: String
-    let deviceType: String
-    let provider: String
-    let manufacturer: String
-    let version: Int
-
-    static func zebra(port: UInt16, printer: ServerPrinter) -> BrowserPrintDevice {
-        BrowserPrintDevice(
-            name: printer.name,
-            uid: "\(printer.id.uuidString)@localhost:\(port)",
-            connection: "network",
-            deviceType: "printer",
-            provider: "com.zebra.ds.webdriver.desktop.provider.DefaultDeviceProvider",
-            manufacturer: "Zebra Technologies",
-            version: 5
-        )
-    }
-}
-
-struct BrowserPrintAvailableResponse: Codable {
-    let printer: [BrowserPrintDevice]
-}
-
 final class ServerController {
     private let httpPort: UInt16
     private let httpsPort: UInt16

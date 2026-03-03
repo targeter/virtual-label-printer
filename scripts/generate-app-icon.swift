@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-let resourcesDir = root.appendingPathComponent("XcodeApp/Resources", isDirectory: true)
+let resourcesDir = root.appendingPathComponent("App/Resources", isDirectory: true)
 let iconsetDir = resourcesDir.appendingPathComponent("AppIcon.iconset", isDirectory: true)
 let outputIcns = resourcesDir.appendingPathComponent("AppIcon.icns")
 
@@ -29,7 +29,7 @@ let specs: [IconSpec] = [
 func drawIcon(size: CGFloat) -> NSImage {
     // Load source PNG
     let sourceURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        .appendingPathComponent("XcodeApp/Resources/source-icon.png")
+        .appendingPathComponent("App/Resources/source-icon.png")
     guard let sourceImage = NSImage(contentsOf: sourceURL),
           let cgImage = sourceImage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
         fatalError("Failed to load source-icon.png")

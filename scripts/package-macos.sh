@@ -19,9 +19,9 @@ swift build -c release --product "$APP_NAME" --package-path "$ROOT_DIR"
 BIN_DIR="$(swift build -c release --show-bin-path --package-path "$ROOT_DIR")"
 
 cp "$BIN_DIR/$APP_NAME" "$MACOS_DIR/$APP_NAME"
-cp "$ROOT_DIR/Packaging/Info.plist" "$CONTENTS_DIR/Info.plist"
-if [[ -f "$ROOT_DIR/XcodeApp/Resources/AppIcon.icns" ]]; then
-  cp "$ROOT_DIR/XcodeApp/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
+cp "$ROOT_DIR/App/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
+if [[ -f "$ROOT_DIR/App/Resources/AppIcon.icns" ]]; then
+  cp "$ROOT_DIR/App/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
 fi
 chmod +x "$MACOS_DIR/$APP_NAME"
 

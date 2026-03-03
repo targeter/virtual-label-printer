@@ -36,15 +36,7 @@ swift run VirtualLabelPrinter
 
 ## Open in Xcode (native app target)
 
-Generate the Xcode project:
-
-```bash
-gem install --user-install xcodeproj
-swift scripts/generate-app-icon.swift
-./scripts/generate-xcodeproj.rb
-```
-
-Then open:
+The Xcode project is checked in. Open it directly:
 
 ```bash
 open VirtualLabelPrinter.xcodeproj
@@ -52,7 +44,7 @@ open VirtualLabelPrinter.xcodeproj
 
 Inside Xcode you can configure Signing & Capabilities and other app target properties.
 
-The icon is generated to `XcodeApp/Resources/AppIcon.icns`.
+The icon is generated to `App/Resources/AppIcon.icns`.
 
 After launch, you will see a printer icon in the macOS menu bar. You can use Browser Print client code against either:
 

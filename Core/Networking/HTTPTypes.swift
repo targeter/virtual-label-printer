@@ -11,17 +11,12 @@ struct HTTPRequest {
     }
 
     static func parse(data: Data) -> HTTPRequest? {
-        guard let text = String(data: data, encoding: .utf8) else {
+        guard let headerRange = headerBoundary(in: data),
+              let headerText = String(data: data[..<headerRange.lowerBound], encoding: .utf8) else {
             return nil
         }
 
-        guard let headerRange = text.range(of: "\r\n\r\n") else {
-            return nil
-        }
-
-        let headerText = String(text[..<headerRange.lowerBound])
-        let bodyStart = text.distance(from: text.startIndex, to: headerRange.upperBound)
-        let bodyData = data.count >= bodyStart ? data.suffix(from: bodyStart) : Data()
+        let bodyData = data[headerRange.upperBound...]
         var lines = headerText.components(separatedBy: "\r\n")
 
         guard let requestLine = lines.first else {
@@ -51,13 +46,12 @@ struct HTTPRequest {
     }
 
     static func isCompletePayload(_ data: Data) -> Bool {
-        guard let text = String(data: data, encoding: .utf8),
-              let headerRange = text.range(of: "\r\n\r\n") else {
+        guard let headerRange = headerBoundary(in: data),
+              let headerText = String(data: data[..<headerRange.lowerBound], encoding: .utf8) else {
             return false
         }
 
-        let headerText = String(text[..<headerRange.lowerBound])
-        let headerLength = text.distance(from: text.startIndex, to: headerRange.upperBound)
+        let headerLength = data.distance(from: data.startIndex, to: headerRange.upperBound)
         let contentLength = parseContentLength(from: headerText)
         if contentLength == 0 {
             return true
@@ -73,6 +67,11 @@ struct HTTPRequest {
             }
         }
         return 0
+    }
+
+    private static func headerBoundary(in data: Data) -> Range<Data.Index>? {
+        let delimiter = Data([0x0D, 0x0A, 0x0D, 0x0A])
+        return data.range(of: delimiter)
     }
 }
 

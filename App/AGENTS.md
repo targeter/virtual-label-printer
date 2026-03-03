@@ -1,7 +1,7 @@
 # MODULE KNOWLEDGE BASE
 
-Generated: 2026-03-01T22:15:33Z
-Parent: `../../AGENTS.md`
+Generated: 2026-03-02T00:00:00Z
+Parent: `../AGENTS.md`
 
 ## OVERVIEW
 
@@ -13,10 +13,10 @@ Runtime module for app lifecycle, local HTTPS Browser Print emulation, ZPL rende
 |------|------|-------|
 | App startup | `AppMain.swift` | `@main` app entry, `AppDelegate`, menu bar scene |
 | Shared state + preferences | `AppState.swift` | persisted keys, server restart on port/size changes |
-| Endpoint routing | `ServerController.swift` | Browser Print route contract + event emission |
-| Request/response wire format | `HTTPTypes.swift` | HTTP parse + response serialization |
-| TLS cert lifecycle | `TLSIdentityManager.swift` | self-signed cert files + identity import |
-| ZPL rendering | `ZPLRenderer.swift` | Labelary URL + selected dimensions |
+| Endpoint routing | `../Core/Networking/ServerController.swift` | Browser Print route contract + event emission |
+| Request/response wire format | `../Core/Networking/HTTPTypes.swift` | HTTP parse + response serialization |
+| TLS cert lifecycle | `../Core/Security/TLSIdentityManager.swift` | self-signed cert files + identity import |
+| ZPL rendering | `../Core/Rendering/ZPLRenderer.swift` | Labelary URL + selected dimensions |
 | Preview UI behavior | `PreviewWindowManager.swift` | active-monitor placement, focus behavior, payload collapse state |
 
 ## CONVENTIONS
