@@ -5,7 +5,7 @@ Parent: `../AGENTS.md`
 
 ## OVERVIEW
 
-Runtime module for app lifecycle, local HTTPS Browser Print emulation, ZPL rendering, and preview window behavior.
+Runtime module for app lifecycle, local HTTP and HTTPS Browser Print emulation, ZPL rendering, and preview window behavior.
 
 ## WHERE TO LOOK
 
@@ -15,7 +15,7 @@ Runtime module for app lifecycle, local HTTPS Browser Print emulation, ZPL rende
 | Shared state + preferences | `AppState.swift` | persisted keys, server restart on port/size changes |
 | Endpoint routing | `../Core/Networking/ServerController.swift` | Browser Print route contract + event emission |
 | Request/response wire format | `../Core/Networking/HTTPTypes.swift` | HTTP parse + response serialization |
-| TLS cert lifecycle | `../Core/Security/TLSIdentityManager.swift` | self-signed cert files + identity import |
+| TLS cert lifecycle | `../Core/Security/TLSIdentityManager.swift` | self-signed certificate files, identity import, and Keychain trust |
 | ZPL rendering | `../Core/Rendering/ZPLRenderer.swift` | Labelary URL + selected dimensions |
 | Preview UI behavior | `PreviewWindowManager.swift` | active-monitor placement, focus behavior, payload collapse state |
 
@@ -24,7 +24,10 @@ Runtime module for app lifecycle, local HTTPS Browser Print emulation, ZPL rende
 - Keep route compatibility stable for `/available`, `/default`, `/write`, `/read`.
 - Preserve persisted keys: `emulator.port`, `emulator.https-port`, `emulator.printers`, `emulator.label-size`, `preview.payload.expanded`.
 - Label size mapping is canonical in `AppState`: `10x5`, `10x15`, `10x21`.
-- TLS identity is local/self-signed; cert material stored in Application Support.
+- `AppState` persists each printer's ID, name, and paper size, along with both ports. Printer edits restart the listeners. When changing request routing, verify targeting a non-default printer by its advertised UID.
+- The menu shows status and editable ports. **Add Printer** and **Show Labels** are at the bottom left, and **Quit** is at the bottom right.
+- Reuse one preview window. Append new labels at the bottom with the receiving printer name and original ZPL. Each label has a native circular remove button, and **Show Labels** opens the window on demand.
+- Store the self-signed TLS identity under Application Support. **Trust HTTPS Cert** adds the certificate to the current user's Keychain and sets user-domain TLS trust for `localhost`.
 
 ## ANTI-PATTERNS
 
@@ -38,5 +41,7 @@ Runtime module for app lifecycle, local HTTPS Browser Print emulation, ZPL rende
 swift build
 swift run VirtualLabelPrinter
 curl http://127.0.0.1:9100/available
-curl -k https://127.0.0.1:9101/available
+curl -k https://localhost:9101/available
 ```
+
+The `-k` probe checks the listener. After clicking **Trust HTTPS Cert**, check `curl https://localhost:9101/available` with certificate verification enabled. See [the project verification checklist](../AGENTS.md#verification) for routing and preview checks.

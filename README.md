@@ -51,21 +51,23 @@ After launch, you will see a printer icon in the macOS menu bar. You can use Bro
 - `http://127.0.0.1:9100`
 - `https://127.0.0.1:9101`
 
-For HTTPS without client warnings, click `Trust HTTPS Cert` in the menu bar popover once. The app installs trust for `localhost` in your user keychain.
+To use HTTPS with certificate verification, click **Trust HTTPS Cert** in the menu bar popover and connect to `https://localhost:9101`. The app sets trust for `localhost` in your user Keychain.
 
-For local CLI checks, use `-k` because the certificate is self-signed:
+Check the listeners and certificate trust with:
 
 ```bash
 curl http://127.0.0.1:9100/available
-curl -k https://127.0.0.1:9101/available
+curl https://localhost:9101/available
 ```
+
+Before trusting the certificate, `curl -k https://localhost:9101/available` can check whether the HTTPS listener responds.
 
 ## Behavior
 
 - Requests to `/write` with a ZPL body containing `^XA` are treated as print jobs.
 - The emulator resolves the target printer from request hints (`uid` / `printer` / `device` / `name` in query/body/headers) and falls back to the first configured printer.
 - The emulator sends ZPL to Labelary for rendering using that printer's configured paper size.
-- The rendered image is shown in a popup window with the original ZPL payload, labeled with the receiving printer name.
+- A single preview window opens at the top right of the active display without taking focus. New labels append at the bottom with the receiving printer name and original ZPL. Remove individual labels with their circular close buttons or reopen the window with **Show Labels**.
 
 ## Notes
 
