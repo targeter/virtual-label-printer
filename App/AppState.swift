@@ -16,12 +16,14 @@ final class AppState: ObservableObject {
     @Published var httpPortInput: String
     @Published var httpsPortInput: String
     @Published var portMessage: String?
+    @Published var certificateTrustMessage: String?
     @Published var printers: [PrinterConfig]
 
     private(set) var httpPort: UInt16
     private(set) var httpsPort: UInt16
 
     private var controller: ServerController?
+    private let tlsIdentityManager = TLSIdentityManager()
     private let windowManager = PreviewWindowManager()
     private var started = false
     private static let defaultHTTPPort: UInt16 = 9100
@@ -120,6 +122,20 @@ final class AppState: ObservableObject {
 
     func showLabelWindow() {
         windowManager.presentWindow()
+    }
+
+    func trustHTTPSCertificate() {
+        do {
+            let result = try tlsIdentityManager.trustCertificateForCurrentUser()
+            switch result {
+            case .installed:
+                certificateTrustMessage = "HTTPS certificate trusted for localhost in your user keychain."
+            case .alreadyTrusted:
+                certificateTrustMessage = "HTTPS certificate is already trusted for localhost."
+            }
+        } catch {
+            certificateTrustMessage = "Failed to trust certificate: \(error.localizedDescription)"
+        }
     }
 
     private func startServer(httpPort: UInt16, httpsPort: UInt16) {

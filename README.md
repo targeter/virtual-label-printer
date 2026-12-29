@@ -51,6 +51,8 @@ After launch, you will see a printer icon in the macOS menu bar. You can use Bro
 - `http://127.0.0.1:9100`
 - `https://127.0.0.1:9101`
 
+For HTTPS without client warnings, click `Trust HTTPS Cert` in the menu bar popover once. The app installs trust for `localhost` in your user keychain.
+
 For local CLI checks, use `-k` because the certificate is self-signed:
 
 ```bash

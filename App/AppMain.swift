@@ -88,14 +88,26 @@ private struct MenuContentView: View {
                 TextField("9101", text: $appState.httpsPortInput)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 80)
+            }
+            HStack(spacing: 8) {
                 Button("Apply Ports") {
                     appState.applyPortChanges()
+                }
+                Button("Trust HTTPS Cert") {
+                    appState.trustHTTPSCertificate()
                 }
             }
             if let message = appState.portMessage {
                 Text(message)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+            if let certificateMessage = appState.certificateTrustMessage {
+                Text(certificateMessage)
+                    .font(.subheadline)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
             }
             Divider()
             if let summary = appState.lastRequestSummary {
