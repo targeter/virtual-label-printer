@@ -2,7 +2,7 @@ import Foundation
 import AppKit
 
 @MainActor
-final class PreviewWindowManager: NSObject {
+final class PreviewWindowManager: NSObject, NSWindowDelegate {
     private struct LabelItem {
         let id: UUID
         let zpl: String
@@ -16,7 +16,7 @@ final class PreviewWindowManager: NSObject {
     private var listStack: NSStackView?
     private var clearAllButton: NSButton?
     private let placementMargin: CGFloat = 16
-    private let panelSize = NSSize(width: 520, height: 760)
+    private let preferredContentSize = NSSize(width: 520, height: 760)
     private static let payloadExpandedDefaultsKey = "preview.payload.expanded"
     private var defaultPayloadExpanded = UserDefaults.standard.object(forKey: payloadExpandedDefaultsKey) == nil
         ? true
@@ -31,8 +31,8 @@ final class PreviewWindowManager: NSObject {
         )
         rebuildList()
         if let window {
-            if items.count == 1 {
-                position(window: window, windowSize: panelSize)
+            if let screen = activeScreen(), !window.isVisible || !screen.visibleFrame.contains(window.frame) {
+                position(window: window, on: screen)
             }
             window.orderFrontRegardless()
         }
@@ -41,7 +41,9 @@ final class PreviewWindowManager: NSObject {
     func presentWindow() {
         ensureWindow()
         if let window {
-            position(window: window, windowSize: panelSize)
+            if let screen = activeScreen() {
+                position(window: window, on: screen)
+            }
             window.orderFrontRegardless()
         }
     }
@@ -138,7 +140,7 @@ final class PreviewWindowManager: NSObject {
         ])
 
         let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: panelSize),
+            contentRect: NSRect(origin: .zero, size: preferredContentSize),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -146,20 +148,14 @@ final class PreviewWindowManager: NSObject {
         window.title = "Label Previews"
         window.isReleasedWhenClosed = false
         window.contentView = root
-        position(window: window, windowSize: panelSize)
+        window.delegate = self
         self.window = window
+    }
 
-        NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification,
-            object: window,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.window = nil
-                self?.listStack = nil
-                self?.clearAllButton = nil
-            }
-        }
+    func windowWillClose(_ notification: Notification) {
+        window = nil
+        listStack = nil
+        clearAllButton = nil
     }
 
     private func rebuildList() {
@@ -171,7 +167,9 @@ final class PreviewWindowManager: NSObject {
         }
 
         for item in items {
-            listStack.addArrangedSubview(makeCard(for: item))
+            let card = makeCard(for: item)
+            listStack.addArrangedSubview(card)
+            card.widthAnchor.constraint(lessThanOrEqualTo: listStack.widthAnchor).isActive = true
         }
 
         clearAllButton?.isHidden = items.isEmpty
@@ -224,11 +222,14 @@ final class PreviewWindowManager: NSObject {
         imageView.layer?.borderWidth = 1
         imageView.translatesAutoresizingMaskIntoConstraints = false
         let fitted = fittedImageSize(item.image.size)
+        let imageWidth = imageView.widthAnchor.constraint(equalToConstant: fitted.width)
+        imageWidth.priority = .defaultHigh
+        content.addArrangedSubview(imageView)
         NSLayoutConstraint.activate([
-            imageView.widthAnchor.constraint(equalToConstant: fitted.width),
+            imageWidth,
+            imageView.widthAnchor.constraint(lessThanOrEqualTo: content.widthAnchor),
             imageView.heightAnchor.constraint(equalToConstant: fitted.height)
         ])
-        content.addArrangedSubview(imageView)
 
         let toggle = NSButton(
             title: item.payloadExpanded ? "Hide ZPL payload" : "Show ZPL payload",
@@ -250,20 +251,22 @@ final class PreviewWindowManager: NSObject {
             payload.string = item.zpl
             payload.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
             payloadScroll.documentView = payload
+            content.addArrangedSubview(payloadScroll)
             NSLayoutConstraint.activate([
-                payloadScroll.widthAnchor.constraint(equalToConstant: 430),
+                payloadScroll.widthAnchor.constraint(equalTo: content.widthAnchor),
                 payloadScroll.heightAnchor.constraint(equalToConstant: 105)
             ])
-            content.addArrangedSubview(payloadScroll)
         }
 
         card.addSubview(content)
+        let cardWidth = card.widthAnchor.constraint(equalToConstant: 458)
+        cardWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
             content.topAnchor.constraint(equalTo: card.topAnchor, constant: 10),
             content.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 10),
             content.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -10),
             content.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -10),
-            card.widthAnchor.constraint(equalToConstant: 458)
+            cardWidth
         ])
         return card
     }
@@ -279,20 +282,24 @@ final class PreviewWindowManager: NSObject {
         return NSSize(width: width, height: height)
     }
 
-    private func position(window: NSWindow, windowSize: NSSize) {
-        let targetScreen = activeScreen() ?? NSScreen.main ?? NSScreen.screens.first
-        guard let targetScreen else { return }
-
-        let visible = targetScreen.visibleFrame
-        let x = visible.maxX - windowSize.width - placementMargin
-        let y = visible.maxY - windowSize.height - placementMargin
-        let fittedX = max(visible.minX + placementMargin, x)
-        let fittedY = max(visible.minY + placementMargin, y)
-        window.setFrameOrigin(NSPoint(x: fittedX, y: fittedY))
+    private func position(window: NSWindow, on screen: NSScreen) {
+        let visible = screen.visibleFrame
+        let preferredFrame = window.frameRect(forContentRect: NSRect(origin: .zero, size: preferredContentSize))
+        let horizontalMargin = min(placementMargin, visible.width / 4)
+        let verticalMargin = min(placementMargin, visible.height / 4)
+        let width = min(preferredFrame.width, visible.width - 2 * horizontalMargin)
+        let height = min(preferredFrame.height, visible.height - 2 * verticalMargin)
+        window.setFrame(NSRect(
+            x: visible.maxX - horizontalMargin - width,
+            y: visible.maxY - verticalMargin - height,
+            width: width,
+            height: height
+        ), display: true)
     }
 
     private func activeScreen() -> NSScreen? {
         let mouseLocation = NSEvent.mouseLocation
         return NSScreen.screens.first { NSMouseInRect(mouseLocation, $0.frame, false) }
+            ?? NSScreen.main ?? NSScreen.screens.first
     }
 }
