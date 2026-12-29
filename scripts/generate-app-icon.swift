@@ -11,108 +11,63 @@ try FileManager.default.createDirectory(at: iconsetDir, withIntermediateDirector
 struct IconSpec {
     let fileName: String
     let pixels: Int
+    let icnsType: String
 }
 
 let specs: [IconSpec] = [
-    .init(fileName: "icon_16x16.png", pixels: 16),
-    .init(fileName: "icon_16x16@2x.png", pixels: 32),
-    .init(fileName: "icon_32x32.png", pixels: 32),
-    .init(fileName: "icon_32x32@2x.png", pixels: 64),
-    .init(fileName: "icon_128x128.png", pixels: 128),
-    .init(fileName: "icon_128x128@2x.png", pixels: 256),
-    .init(fileName: "icon_256x256.png", pixels: 256),
-    .init(fileName: "icon_256x256@2x.png", pixels: 512),
-    .init(fileName: "icon_512x512.png", pixels: 512),
-    .init(fileName: "icon_512x512@2x.png", pixels: 1024)
+    .init(fileName: "icon_16x16.png", pixels: 16, icnsType: "icp4"),
+    .init(fileName: "icon_16x16@2x.png", pixels: 32, icnsType: "ic11"),
+    .init(fileName: "icon_32x32.png", pixels: 32, icnsType: "icp5"),
+    .init(fileName: "icon_32x32@2x.png", pixels: 64, icnsType: "ic12"),
+    .init(fileName: "icon_128x128.png", pixels: 128, icnsType: "ic07"),
+    .init(fileName: "icon_128x128@2x.png", pixels: 256, icnsType: "ic13"),
+    .init(fileName: "icon_256x256.png", pixels: 256, icnsType: "ic08"),
+    .init(fileName: "icon_256x256@2x.png", pixels: 512, icnsType: "ic14"),
+    .init(fileName: "icon_512x512.png", pixels: 512, icnsType: "ic09"),
+    .init(fileName: "icon_512x512@2x.png", pixels: 1024, icnsType: "ic10")
 ]
 
-func drawIcon(size: CGFloat) -> NSImage {
-    // Load source PNG
-    let sourceURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        .appendingPathComponent("App/Resources/source-icon.png")
-    guard let sourceImage = NSImage(contentsOf: sourceURL),
-          let cgImage = sourceImage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-        fatalError("Failed to load source-icon.png")
-    }
-    
-    // Detect content bounds (non-transparent pixels)
-    let width = cgImage.width
-    let height = cgImage.height
-    guard let dataProvider = cgImage.dataProvider,
-          let pixelData = dataProvider.data,
-          let data = CFDataGetBytePtr(pixelData) else {
-        fatalError("Failed to read pixel data")
-    }
-    
-    var minX = width, maxX = 0, minY = height, maxY = 0
-    let bytesPerPixel = cgImage.bitsPerPixel / 8
-    let bytesPerRow = cgImage.bytesPerRow
-    
-    for y in 0..<height {
-        for x in 0..<width {
-            let offset = y * bytesPerRow + x * bytesPerPixel
-            let alpha = data[offset + 3]
-            if alpha > 10 {
-                minX = min(minX, x)
-                maxX = max(maxX, x)
-                minY = min(minY, y)
-                maxY = max(maxY, y)
-            }
-        }
-    }
-    
-    // Add small padding
-    let padding = 20
-    minX = max(0, minX - padding)
-    minY = max(0, minY - padding)
-    maxX = min(width - 1, maxX + padding)
-    maxY = min(height - 1, maxY + padding)
-    let contentHeight = maxY - minY + 1
-    let contentWidth = maxX - minX + 1
-    // Make square by expanding smaller dimension
-    let maxDimension = max(contentWidth, contentHeight)
-    let xOffset = (maxDimension - contentWidth) / 2
-    let yOffset = (maxDimension - contentHeight) / 2
-    
-    minX = max(0, minX - xOffset)
-    minY = max(0, minY - yOffset)
-    let squareWidth = min(maxDimension, width - minX)
-    let squareHeight = min(maxDimension, height - minY)
-    // Crop and resize
-    let cropped = NSImage(size: NSSize(width: size, height: size))
-    cropped.lockFocus()
-    let sourceRect = NSRect(x: minX, y: height - minY - squareHeight, width: squareWidth, height: squareHeight)
-    sourceImage.draw(in: NSRect(x: 0, y: 0, width: size, height: size),
-                     from: sourceRect,
-                     operation: .sourceOver,
-                     fraction: 1.0)
-    cropped.unlockFocus()
-    return cropped
+let sourceURL = resourcesDir.appendingPathComponent("source-icon.png")
+guard let source = NSBitmapImageRep(data: try Data(contentsOf: sourceURL))?.cgImage,
+      source.width == 1024, source.height == 1024 else {
+    fatalError("Expected a 1024 × 1024 source-icon.png")
 }
 
-func pngData(from image: NSImage) -> Data? {
-    guard let tiff = image.tiffRepresentation,
-          let rep = NSBitmapImageRep(data: tiff) else {
-        return nil
-    }
-    return rep.representation(using: .png, properties: [:])
+func icnsChunk(type: String, payload: Data) -> Data {
+    // Each ICNS chunk starts with a four-character type and its total byte count.
+    var size = UInt32(payload.count + 8).bigEndian
+    var chunk = Data(type.utf8)
+    withUnsafeBytes(of: &size) { chunk.append(contentsOf: $0) }
+    chunk.append(payload)
+    return chunk
 }
 
+let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+var representations = Data()
 for spec in specs {
-    let image = drawIcon(size: CGFloat(spec.pixels))
-    guard let data = pngData(from: image) else {
+    let size = spec.pixels
+    guard let context = CGContext(
+        data: nil,
+        width: size,
+        height: size,
+        bitsPerComponent: 8,
+        bytesPerRow: 0,
+        space: colorSpace,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else {
+        fatalError("Failed creating bitmap for \(spec.fileName)")
+    }
+
+    // Keep the source artwork's transparent margins at every icon size.
+    context.interpolationQuality = .high
+    context.draw(source, in: CGRect(x: 0, y: 0, width: size, height: size))
+    guard let image = context.makeImage(),
+          let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
         fatalError("Failed encoding \(spec.fileName)")
     }
     let url = iconsetDir.appendingPathComponent(spec.fileName)
     try data.write(to: url)
+    representations.append(icnsChunk(type: spec.icnsType, payload: data))
 }
 
-let process = Process()
-process.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
-process.arguments = ["-c", "icns", iconsetDir.path, "-o", outputIcns.path]
-try process.run()
-process.waitUntilExit()
-
-if process.terminationStatus != 0 {
-    fatalError("iconutil failed")
-}
+try icnsChunk(type: "icns", payload: representations).write(to: outputIcns, options: .atomic)
