@@ -20,12 +20,18 @@ BIN_DIR="$(swift build -c release --show-bin-path --package-path "$ROOT_DIR")"
 
 cp "$BIN_DIR/$APP_NAME" "$MACOS_DIR/$APP_NAME"
 cp "$ROOT_DIR/App/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
+if [[ -n "${RELEASE_VERSION:-}" ]]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $RELEASE_VERSION" "$CONTENTS_DIR/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${RELEASE_BUILD_NUMBER:?Set RELEASE_BUILD_NUMBER}" "$CONTENTS_DIR/Info.plist"
+fi
 if [[ -f "$ROOT_DIR/App/Resources/AppIcon.icns" ]]; then
   cp "$ROOT_DIR/App/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
 fi
 chmod +x "$MACOS_DIR/$APP_NAME"
 
-if [[ -n "${CODESIGN_IDENTITY:-}" ]]; then
+if [[ "${CODESIGN_IDENTITY:-}" == "Developer ID Application: "* ]]; then
+  codesign --force --options runtime --timestamp --sign "$CODESIGN_IDENTITY" "$APP_DIR"
+elif [[ -n "${CODESIGN_IDENTITY:-}" ]]; then
   codesign --force --deep --sign "$CODESIGN_IDENTITY" "$APP_DIR"
 fi
 

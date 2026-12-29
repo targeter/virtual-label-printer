@@ -7,13 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-			1A1111111111111111111111 /* BrowserPrintAvailableResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111111 /* BrowserPrintAvailableResponse.swift */; };
-			1A1111111111111111111112 /* BrowserPrintDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111112 /* BrowserPrintDevice.swift */; };
-			1A1111111111111111111113 /* ServerEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111113 /* ServerEvent.swift */; };
-			1A1111111111111111111114 /* ServerPrinter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111114 /* ServerPrinter.swift */; };
-			0777F87C1834FC0348A0F588 /* AppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D9B10BA6B7D53465E2F586 /* AppMain.swift */; };
-			3C76007BD101F137C6FE1A8C /* PreviewWindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D5DB779E0A78D3782FFC88 /* PreviewWindowManager.swift */; };
-			466BCB66A4E87ADD9E55B8D7 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B75DB5C211D8C710CF816424 /* AppIcon.icns */; };
+		0777F87C1834FC0348A0F588 /* AppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D9B10BA6B7D53465E2F586 /* AppMain.swift */; };
+		1A1111111111111111111111 /* BrowserPrintAvailableResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111111 /* BrowserPrintAvailableResponse.swift */; };
+		1A1111111111111111111112 /* BrowserPrintDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111112 /* BrowserPrintDevice.swift */; };
+		1A1111111111111111111113 /* ServerEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111113 /* ServerEvent.swift */; };
+		1A1111111111111111111114 /* ServerPrinter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111114 /* ServerPrinter.swift */; };
+		3C76007BD101F137C6FE1A8C /* PreviewWindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D5DB779E0A78D3782FFC88 /* PreviewWindowManager.swift */; };
+		466BCB66A4E87ADD9E55B8D7 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B75DB5C211D8C710CF816424 /* AppIcon.icns */; };
 		65533E6EFF41C386F1B232B1 /* ServerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CC4A91FA24DB151C08468C /* ServerController.swift */; };
 		797C3987ACDD9A595579567C /* TLSIdentityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E473BCF09ECF38E8D06DD603 /* TLSIdentityManager.swift */; };
 		8719789D8F313D878E552011 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B82F65EC143328D2EE58E7A /* AppState.swift */; };
@@ -23,21 +23,21 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-			00CC4A91FA24DB151C08468C /* ServerController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ServerController.swift; path = Core/Networking/ServerController.swift; sourceTree = "<group>"; };
-			07C940DA6F77ED9E3B628C5D /* VirtualLabelPrinter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VirtualLabelPrinter.app; sourceTree = BUILT_PRODUCTS_DIR; };
-			0B82F65EC143328D2EE58E7A /* AppState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppState.swift; path = App/AppState.swift; sourceTree = "<group>"; };
-			1B1111111111111111111111 /* BrowserPrintAvailableResponse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BrowserPrintAvailableResponse.swift; path = Core/Models/BrowserPrintAvailableResponse.swift; sourceTree = "<group>"; };
-			1B1111111111111111111112 /* BrowserPrintDevice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BrowserPrintDevice.swift; path = Core/Models/BrowserPrintDevice.swift; sourceTree = "<group>"; };
-			1B1111111111111111111113 /* ServerEvent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ServerEvent.swift; path = Core/Models/ServerEvent.swift; sourceTree = "<group>"; };
-			1B1111111111111111111114 /* ServerPrinter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ServerPrinter.swift; path = Core/Models/ServerPrinter.swift; sourceTree = "<group>"; };
-			673D7ED33D6209C62081FE3E /* ZPLRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ZPLRenderer.swift; path = Core/Rendering/ZPLRenderer.swift; sourceTree = "<group>"; };
-			70D5DB779E0A78D3782FFC88 /* PreviewWindowManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PreviewWindowManager.swift; path = App/PreviewWindowManager.swift; sourceTree = "<group>"; };
-			79CBA5BAB35E2F093302BD8C /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
-			A7E4B66277FC271F8836149E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = App/Resources/Info.plist; sourceTree = "<group>"; };
-			B75DB5C211D8C710CF816424 /* AppIcon.icns */ = {isa = PBXFileReference; includeInIndex = 1; name = AppIcon.icns; path = App/Resources/AppIcon.icns; sourceTree = "<group>"; };
-			E473BCF09ECF38E8D06DD603 /* TLSIdentityManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TLSIdentityManager.swift; path = Core/Security/TLSIdentityManager.swift; sourceTree = "<group>"; };
-			F8D9B10BA6B7D53465E2F586 /* AppMain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppMain.swift; path = App/AppMain.swift; sourceTree = "<group>"; };
-			F980F15C3F4E73EB43C86278 /* HTTPTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPTypes.swift; path = Core/Networking/HTTPTypes.swift; sourceTree = "<group>"; };
+		00CC4A91FA24DB151C08468C /* ServerController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ServerController.swift; path = Core/Networking/ServerController.swift; sourceTree = "<group>"; };
+		07C940DA6F77ED9E3B628C5D /* VirtualLabelPrinter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VirtualLabelPrinter.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0B82F65EC143328D2EE58E7A /* AppState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppState.swift; path = App/AppState.swift; sourceTree = "<group>"; };
+		1B1111111111111111111111 /* BrowserPrintAvailableResponse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BrowserPrintAvailableResponse.swift; path = Core/Models/BrowserPrintAvailableResponse.swift; sourceTree = "<group>"; };
+		1B1111111111111111111112 /* BrowserPrintDevice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BrowserPrintDevice.swift; path = Core/Models/BrowserPrintDevice.swift; sourceTree = "<group>"; };
+		1B1111111111111111111113 /* ServerEvent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ServerEvent.swift; path = Core/Models/ServerEvent.swift; sourceTree = "<group>"; };
+		1B1111111111111111111114 /* ServerPrinter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ServerPrinter.swift; path = Core/Models/ServerPrinter.swift; sourceTree = "<group>"; };
+		673D7ED33D6209C62081FE3E /* ZPLRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ZPLRenderer.swift; path = Core/Rendering/ZPLRenderer.swift; sourceTree = "<group>"; };
+		70D5DB779E0A78D3782FFC88 /* PreviewWindowManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PreviewWindowManager.swift; path = App/PreviewWindowManager.swift; sourceTree = "<group>"; };
+		79CBA5BAB35E2F093302BD8C /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
+		A7E4B66277FC271F8836149E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = App/Resources/Info.plist; sourceTree = "<group>"; };
+		B75DB5C211D8C710CF816424 /* AppIcon.icns */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.icns; name = AppIcon.icns; path = App/Resources/AppIcon.icns; sourceTree = "<group>"; };
+		E473BCF09ECF38E8D06DD603 /* TLSIdentityManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TLSIdentityManager.swift; path = Core/Security/TLSIdentityManager.swift; sourceTree = "<group>"; };
+		F8D9B10BA6B7D53465E2F586 /* AppMain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppMain.swift; path = App/AppMain.swift; sourceTree = "<group>"; };
+		F980F15C3F4E73EB43C86278 /* HTTPTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPTypes.swift; path = Core/Networking/HTTPTypes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -52,86 +52,86 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-			081FB84E17B5A94C175F149E /* Resources */ = {
-				isa = PBXGroup;
-				children = (
-					A7E4B66277FC271F8836149E /* Info.plist */,
-					B75DB5C211D8C710CF816424 /* AppIcon.icns */,
-				);
-				name = Resources;
-				sourceTree = "<group>";
-			};
-			1C1111111111111111111111 /* Models */ = {
-				isa = PBXGroup;
-				children = (
-					1B1111111111111111111111 /* BrowserPrintAvailableResponse.swift */,
-					1B1111111111111111111112 /* BrowserPrintDevice.swift */,
-					1B1111111111111111111113 /* ServerEvent.swift */,
-					1B1111111111111111111114 /* ServerPrinter.swift */,
-				);
-				name = Models;
-				sourceTree = "<group>";
-			};
-			1C1111111111111111111112 /* Networking */ = {
-				isa = PBXGroup;
-				children = (
-					F980F15C3F4E73EB43C86278 /* HTTPTypes.swift */,
-					00CC4A91FA24DB151C08468C /* ServerController.swift */,
-				);
-				name = Networking;
-				sourceTree = "<group>";
-			};
-			1C1111111111111111111113 /* Rendering */ = {
-				isa = PBXGroup;
-				children = (
-					673D7ED33D6209C62081FE3E /* ZPLRenderer.swift */,
-				);
-				name = Rendering;
-				sourceTree = "<group>";
-			};
-			1C1111111111111111111114 /* Security */ = {
-				isa = PBXGroup;
-				children = (
-					E473BCF09ECF38E8D06DD603 /* TLSIdentityManager.swift */,
-				);
-				name = Security;
-				sourceTree = "<group>";
-			};
-			1C1111111111111111111115 /* App */ = {
-				isa = PBXGroup;
-				children = (
-					F8D9B10BA6B7D53465E2F586 /* AppMain.swift */,
-					0B82F65EC143328D2EE58E7A /* AppState.swift */,
-					70D5DB779E0A78D3782FFC88 /* PreviewWindowManager.swift */,
-					081FB84E17B5A94C175F149E /* Resources */,
-				);
-				name = App;
-				sourceTree = "<group>";
-			};
-			1C1111111111111111111116 /* Core */ = {
-				isa = PBXGroup;
-				children = (
-					1C1111111111111111111111 /* Models */,
-					1C1111111111111111111112 /* Networking */,
-					1C1111111111111111111113 /* Rendering */,
-					1C1111111111111111111114 /* Security */,
-				);
-				name = Core;
-				sourceTree = "<group>";
-			};
-			3C1A4D39F5EB697760E8C2DF = {
-				isa = PBXGroup;
-				children = (
-					AD964FC893F1C34E5362890C /* Products */,
-					BFDDBB8695CA032A35E7ADB6 /* Frameworks */,
-					1C1111111111111111111115 /* App */,
-					1C1111111111111111111116 /* Core */,
-				);
-				sourceTree = "<group>";
-			};
-			AD964FC893F1C34E5362890C /* Products */ = {
-				isa = PBXGroup;
-				children = (
+		081FB84E17B5A94C175F149E /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A7E4B66277FC271F8836149E /* Info.plist */,
+				B75DB5C211D8C710CF816424 /* AppIcon.icns */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+		};
+		1C1111111111111111111111 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				1B1111111111111111111111 /* BrowserPrintAvailableResponse.swift */,
+				1B1111111111111111111112 /* BrowserPrintDevice.swift */,
+				1B1111111111111111111113 /* ServerEvent.swift */,
+				1B1111111111111111111114 /* ServerPrinter.swift */,
+			);
+			name = Models;
+			sourceTree = "<group>";
+		};
+		1C1111111111111111111112 /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				F980F15C3F4E73EB43C86278 /* HTTPTypes.swift */,
+				00CC4A91FA24DB151C08468C /* ServerController.swift */,
+			);
+			name = Networking;
+			sourceTree = "<group>";
+		};
+		1C1111111111111111111113 /* Rendering */ = {
+			isa = PBXGroup;
+			children = (
+				673D7ED33D6209C62081FE3E /* ZPLRenderer.swift */,
+			);
+			name = Rendering;
+			sourceTree = "<group>";
+		};
+		1C1111111111111111111114 /* Security */ = {
+			isa = PBXGroup;
+			children = (
+				E473BCF09ECF38E8D06DD603 /* TLSIdentityManager.swift */,
+			);
+			name = Security;
+			sourceTree = "<group>";
+		};
+		1C1111111111111111111115 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				F8D9B10BA6B7D53465E2F586 /* AppMain.swift */,
+				0B82F65EC143328D2EE58E7A /* AppState.swift */,
+				70D5DB779E0A78D3782FFC88 /* PreviewWindowManager.swift */,
+				081FB84E17B5A94C175F149E /* Resources */,
+			);
+			name = App;
+			sourceTree = "<group>";
+		};
+		1C1111111111111111111116 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				1C1111111111111111111111 /* Models */,
+				1C1111111111111111111112 /* Networking */,
+				1C1111111111111111111113 /* Rendering */,
+				1C1111111111111111111114 /* Security */,
+			);
+			name = Core;
+			sourceTree = "<group>";
+		};
+		3C1A4D39F5EB697760E8C2DF = {
+			isa = PBXGroup;
+			children = (
+				AD964FC893F1C34E5362890C /* Products */,
+				BFDDBB8695CA032A35E7ADB6 /* Frameworks */,
+				1C1111111111111111111115 /* App */,
+				1C1111111111111111111116 /* Core */,
+			);
+			sourceTree = "<group>";
+		};
+		AD964FC893F1C34E5362890C /* Products */ = {
+			isa = PBXGroup;
+			children = (
 				07C940DA6F77ED9E3B628C5D /* VirtualLabelPrinter.app */,
 			);
 			name = Products;
@@ -184,6 +184,8 @@
 				TargetAttributes = {
 					05F4052DFD3ED1E126AC73C6 = {
 						CreatedOnToolsVersion = 16.0;
+						DevelopmentTeam = H2EK2W8328;
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -196,8 +198,6 @@
 				Base,
 			);
 			mainGroup = 3C1A4D39F5EB697760E8C2DF;
-			minimizedProjectReferenceProxies = 0;
-			preferredProjectObjectVersion = 77;
 			productRefGroup = AD964FC893F1C34E5362890C /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -222,19 +222,19 @@
 		2A0091955625CA1032045B69 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-				files = (
-					0777F87C1834FC0348A0F588 /* AppMain.swift in Sources */,
-					8719789D8F313D878E552011 /* AppState.swift in Sources */,
-					1A1111111111111111111111 /* BrowserPrintAvailableResponse.swift in Sources */,
-					1A1111111111111111111112 /* BrowserPrintDevice.swift in Sources */,
-					EF35AD978A1A8CBF29E07A08 /* HTTPTypes.swift in Sources */,
-					3C76007BD101F137C6FE1A8C /* PreviewWindowManager.swift in Sources */,
-					1A1111111111111111111113 /* ServerEvent.swift in Sources */,
-					65533E6EFF41C386F1B232B1 /* ServerController.swift in Sources */,
-					1A1111111111111111111114 /* ServerPrinter.swift in Sources */,
-					797C3987ACDD9A595579567C /* TLSIdentityManager.swift in Sources */,
-					C1CF7BF17610B516592B6CD8 /* ZPLRenderer.swift in Sources */,
-				);
+			files = (
+				0777F87C1834FC0348A0F588 /* AppMain.swift in Sources */,
+				8719789D8F313D878E552011 /* AppState.swift in Sources */,
+				1A1111111111111111111111 /* BrowserPrintAvailableResponse.swift in Sources */,
+				1A1111111111111111111112 /* BrowserPrintDevice.swift in Sources */,
+				EF35AD978A1A8CBF29E07A08 /* HTTPTypes.swift in Sources */,
+				3C76007BD101F137C6FE1A8C /* PreviewWindowManager.swift in Sources */,
+				1A1111111111111111111113 /* ServerEvent.swift in Sources */,
+				65533E6EFF41C386F1B232B1 /* ServerController.swift in Sources */,
+				1A1111111111111111111114 /* ServerPrinter.swift in Sources */,
+				797C3987ACDD9A595579567C /* TLSIdentityManager.swift in Sources */,
+				C1CF7BF17610B516592B6CD8 /* ZPLRenderer.swift in Sources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
@@ -245,11 +245,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = H2EK2W8328;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-					INFOPLIST_FILE = App/Resources/Info.plist;
+				INFOPLIST_FILE = App/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "nl.targeter.virtual-label-printer";
@@ -325,11 +327,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = H2EK2W8328;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-					INFOPLIST_FILE = App/Resources/Info.plist;
+				INFOPLIST_FILE = App/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "nl.targeter.virtual-label-printer";
@@ -387,8 +391,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_OPTIMIZATION_LEVEL = "-Owholemodule";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;

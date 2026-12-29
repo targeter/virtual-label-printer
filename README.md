@@ -93,3 +93,43 @@ Optional signing before sharing:
 ```bash
 CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./scripts/package-macos.sh
 ```
+
+### Prepare a GitHub release
+
+Use a Mac with Xcode selected, a valid **Developer ID Application** identity
+and its private key in your Keychain, and GitHub CLI access to create releases
+in the `origin` repository. Set up the notarization profile once. The command
+prompts for your Apple ID, Team ID, and an app-specific password.
+
+```bash
+gh auth login --hostname github.com
+xcrun notarytool store-credentials virtual-label-printer
+```
+
+Commit the release changes, including the updated packaging script. Once
+that commit is on GitHub, check it out and run these commands to create a
+version tag and prepare the release.
+
+```bash
+git tag -a v1.0.0 -m "Release v1.0.0"
+git push origin refs/tags/v1.0.0
+CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
+  NOTARY_PROFILE=virtual-label-printer ./scripts/release-macos.sh v1.0.0
+```
+
+The script builds the tagged source in a temporary directory, runs the Swift
+tests, and uses the tag and its first-parent commit count as the app version
+and build number. The release build targets the build Mac's architecture.
+The script signs with hardened runtime and a secure timestamp, waits for
+Apple to accept the notarization, staples the ticket, and verifies the app
+extracted from the final ZIP. It saves the ZIP in `dist/` and attaches it to
+a draft GitHub release with generated notes. Review the draft and smoke-test
+the app on a test account before publishing in GitHub.
+
+If GitHub creates the draft but the upload fails, check the draft and attach
+the verified ZIP from `dist/` in GitHub. If Apple rejects notarization, the
+submission ID in the script output lets you retrieve the log.
+
+```bash
+xcrun notarytool log SUBMISSION_ID --keychain-profile virtual-label-printer
+```
