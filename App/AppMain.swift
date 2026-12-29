@@ -11,12 +11,45 @@ struct VirtualLabelPrinterApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("Virtual Label Printer", systemImage: "printer") {
+        MenuBarExtra {
             MenuContentView()
                 .environmentObject(appState)
+        } label: {
+            Image(nsImage: Self.menuBarIcon)
+                .accessibilityLabel("Virtual Label Printer")
         }
         .menuBarExtraStyle(.window)
     }
+
+    private static let menuBarIcon: NSImage = {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            NSColor.black.set()
+
+            let printer = NSBezierPath(
+                roundedRect: NSRect(x: 1, y: 2, width: 16, height: 9),
+                xRadius: 3,
+                yRadius: 3
+            )
+            printer.appendRect(NSRect(x: 4, y: 7.5, width: 10, height: 3.5))
+            printer.appendOval(in: NSRect(x: 13, y: 4.5, width: 1.5, height: 1.5))
+            printer.windingRule = .evenOdd
+            printer.fill()
+
+            let label = NSBezierPath(
+                roundedRect: NSRect(x: 5, y: 9, width: 8, height: 7),
+                xRadius: 0.8,
+                yRadius: 0.8
+            )
+            label.appendRect(NSRect(x: 7, y: 11, width: 1, height: 3))
+            label.appendRect(NSRect(x: 9, y: 11, width: 2, height: 3))
+            label.windingRule = .evenOdd
+            label.fill()
+
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
