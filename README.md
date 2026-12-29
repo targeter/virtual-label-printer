@@ -28,6 +28,24 @@ Supported sizes:
 - `10 x 15 cm`
 - `10 x 21 cm`
 
+## Install with Homebrew
+
+The cask installs the signed and notarized app on Apple Silicon Macs running
+macOS 13 or later. On Homebrew 6 and later, use `brew trust` to trust the tap
+before installing.
+
+```bash
+brew tap targeter/virtual-label-printer https://github.com/targeter/virtual-label-printer.git
+brew trust targeter/virtual-label-printer
+brew install --cask targeter/virtual-label-printer/virtual-label-printer
+```
+
+On a Workbrew-managed Mac, an administrator can trust the tap or allow it
+through policy.
+
+For each published release, update the version and the published ZIP's SHA-256
+in [the cask](Casks/virtual-label-printer.rb).
+
 ## Run
 
 ```bash
