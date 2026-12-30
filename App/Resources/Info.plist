@@ -28,5 +28,17 @@
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>SUFeedURL</key>
+    <string>https://github.com/targeter/virtual-label-printer/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>kxNzTOgDFGM4EmsYImnKwKcCRMvElRMc+dGr57NHZQI=</string>
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
+    <key>SUVerifyUpdateBeforeExtraction</key>
+    <true/>
+    <key>SURequireSignedFeed</key>
+    <true/>
+    <key>SURequireFeedBundleIdentifier</key>
+    <true/>
 </dict>
 </plist>

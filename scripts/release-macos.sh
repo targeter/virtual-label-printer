@@ -34,6 +34,7 @@ if [[ ! "$origin" =~ ^(https://github\.com/|git@github\.com:|ssh://git@github\.c
   fail "The origin remote must be a github.com repository."
 fi
 repo="${BASH_REMATCH[2]%.git}"
+releases_url="https://github.com/$repo/releases"
 
 [[ "${CODESIGN_IDENTITY:-}" == "Developer ID Application: "* ]] ||
   fail "Set CODESIGN_IDENTITY to the full Developer ID Application identity name."
@@ -67,6 +68,32 @@ mkdir -p "$source_dir/dist"
 
 printf 'Building %s from %s for %s\n' "$tag" "$commit" "$repo"
 swift test --package-path "$source_dir"
+
+sparkle_bin="$source_dir/.build/artifacts/sparkle/Sparkle/bin"
+sparkle_account="nl.targeter.virtual-label-printer"
+source_plist="$source_dir/App/Resources/Info.plist"
+feed_url="$releases_url/latest/download/appcast.xml"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$source_plist")" == "$feed_url" ]] ||
+  fail "The bundled Sparkle feed URL must point to the latest release in $repo."
+public_key="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$source_plist")"
+keychain_public_key="$("$sparkle_bin/generate_keys" --account "$sparkle_account" -p)" ||
+  fail "The Sparkle signing key for $sparkle_account is missing from your Keychain."
+[[ "$public_key" == "$keychain_public_key" ]] || fail "The Sparkle Keychain key does not match the app's public key."
+
+previous_appcast="$work_dir/previous-appcast.xml"
+feed_status="$(curl --silent --show-error --location --max-time 30 --output "$previous_appcast" \
+  --write-out '%{http_code}' "$feed_url")"
+case "$feed_status" in
+  200)
+    "$sparkle_bin/sign_update" --account "$sparkle_account" --verify "$previous_appcast"
+    previous_build="$(xmllint --xpath 'string(/rss/channel/item[1]/*[local-name()="version"])' "$previous_appcast")"
+    [[ "$previous_build" =~ ^[1-9][0-9]*$ && "$build_number" -gt "$previous_build" ]] ||
+      fail "Build $build_number must be newer than the published Sparkle build $previous_build."
+    ;;
+  404) ;; # The current release predates Sparkle.
+  *) fail "Could not read the current Sparkle feed (HTTP $feed_status)." ;;
+esac
+
 RELEASE_VERSION="${tag#v}" RELEASE_BUILD_NUMBER="$build_number" CODESIGN_IDENTITY="$CODESIGN_IDENTITY" \
   "$source_dir/scripts/package-macos.sh"
 
@@ -93,16 +120,34 @@ fi
 xcrun stapler staple "$app_path"
 
 archive_name="VirtualLabelPrinter-$tag.zip"
-archive="$work_dir/$archive_name"
+update_dir="$work_dir/update"
+mkdir "$update_dir"
+archive="$update_dir/$archive_name"
 ditto -c -k --sequesterRsrc --keepParent "$app_path" "$archive"
 ditto -x -k "$archive" "$work_dir/verify"
 codesign --verify --deep --strict "$work_dir/verify/$app_name"
 xcrun stapler validate "$work_dir/verify/$app_name"
 
+appcast="$update_dir/appcast.xml"
+download_url="$releases_url/download/$tag/$archive_name"
+"$sparkle_bin/generate_appcast" --account "$sparkle_account" --maximum-deltas 0 \
+  --download-url-prefix "$releases_url/download/$tag/" --link "$releases_url/tag/$tag" \
+  -o "$appcast" "$update_dir"
+[[ "$(xmllint --xpath 'string(/rss/channel/item/enclosure/@url)' "$appcast")" == "$download_url" ]] ||
+  fail "The Sparkle appcast does not point to the release ZIP."
+[[ "$(xmllint --xpath 'string(/rss/channel/item/*[local-name()="version"])' "$appcast")" == "$build_number" ]] ||
+  fail "The Sparkle appcast does not contain build $build_number."
+archive_signature="$(xmllint --xpath 'string(/rss/channel/item/enclosure/@*[local-name()="edSignature"])' "$appcast")"
+[[ -n "$archive_signature" ]] || fail "The release ZIP is missing its Sparkle signature."
+"$sparkle_bin/sign_update" --account "$sparkle_account" --verify "$archive" "$archive_signature"
+"$sparkle_bin/sign_update" --account "$sparkle_account" --verify "$appcast"
+
 mkdir -p "$root_dir/dist"
 release_zip="$root_dir/dist/$archive_name"
+release_appcast="$root_dir/dist/appcast.xml"
 mv -f "$archive" "$release_zip"
-printf 'Verified release ZIP: %s\n' "$release_zip"
+mv -f "$appcast" "$release_appcast"
+printf 'Verified release assets:\n%s\n%s\n' "$release_zip" "$release_appcast"
 
 verify_remote_tag
-gh release create "$tag" "$release_zip" --repo "$repo" --verify-tag --draft --generate-notes
+gh release create "$tag" "$release_zip" "$release_appcast" --repo "$repo" --verify-tag --draft --generate-notes

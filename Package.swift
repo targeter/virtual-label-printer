@@ -9,9 +9,13 @@ let package = Package(
     products: [
         .executable(name: "VirtualLabelPrinter", targets: ["VirtualLabelPrinter"])
     ],
+    dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.2")
+    ],
     targets: [
         .executableTarget(
             name: "VirtualLabelPrinter",
+            dependencies: [.product(name: "Sparkle", package: "Sparkle")],
             path: ".",
             exclude: [
                 "AGENTS.md",
@@ -26,7 +30,10 @@ let package = Package(
             ],
             sources: ["App", "Core"],
             linkerSettings: [
-                .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path"])
+                .unsafeFlags([
+                    "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
+                    "-Xlinker", "-rpath", "-Xlinker", "@executable_path"
+                ])
             ]
         ),
         .testTarget(

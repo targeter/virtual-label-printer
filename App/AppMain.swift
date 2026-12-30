@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Sparkle
 
 @main
 struct VirtualLabelPrinterApp: App {
@@ -31,6 +32,10 @@ struct VirtualLabelPrinterApp: App {
             .keyboardShortcut(",", modifiers: .command)
 
             Divider()
+
+            if let updaterController = appDelegate.updaterController {
+                CheckForUpdatesButton(controller: updaterController)
+            }
 
             Button("Quit Virtual Label Printer") {
                 NSApp.terminate(nil)
@@ -74,8 +79,32 @@ struct VirtualLabelPrinterApp: App {
     }()
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private(set) lazy var updaterController: SPUStandardUpdaterController? = {
+        #if DEBUG
+        return nil
+        #else
+        guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return nil }
+        return SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        #endif
+    }()
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        _ = updaterController
+    }
+}
+
+private struct CheckForUpdatesButton: View {
+    let controller: SPUStandardUpdaterController
+    @State private var canCheckForUpdates = false
+
+    var body: some View {
+        Button("Check for Updates…") {
+            controller.checkForUpdates(nil)
+        }
+        .disabled(!canCheckForUpdates)
+        .onReceive(controller.updater.publisher(for: \.canCheckForUpdates)) { canCheckForUpdates = $0 }
     }
 }

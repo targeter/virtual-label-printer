@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7C4AFB9F7FA8416987C02210 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 7C4AFB9F7FA8416987C02212 /* Sparkle */; };
 		0777F87C1834FC0348A0F588 /* AppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D9B10BA6B7D53465E2F586 /* AppMain.swift */; };
 		1A1111111111111111111111 /* BrowserPrintAvailableResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111111 /* BrowserPrintAvailableResponse.swift */; };
 		1A1111111111111111111112 /* BrowserPrintDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111112 /* BrowserPrintDevice.swift */; };
@@ -50,6 +51,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0A457F944792A4950F3A468 /* Cocoa.framework in Frameworks */,
+				7C4AFB9F7FA8416987C02210 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -175,6 +177,9 @@
 			dependencies = (
 			);
 			name = VirtualLabelPrinter;
+			packageProductDependencies = (
+				7C4AFB9F7FA8416987C02212 /* Sparkle */,
+			);
 			productName = VirtualLabelPrinter;
 			productReference = 07C940DA6F77ED9E3B628C5D /* VirtualLabelPrinter.app */;
 			productType = "com.apple.product-type.application";
@@ -204,6 +209,9 @@
 				Base,
 			);
 			mainGroup = 3C1A4D39F5EB697760E8C2DF;
+			packageReferences = (
+				7C4AFB9F7FA8416987C02211 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			productRefGroup = AD964FC893F1C34E5362890C /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -212,6 +220,25 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7C4AFB9F7FA8416987C02211 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.11.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7C4AFB9F7FA8416987C02212 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7C4AFB9F7FA8416987C02211 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin PBXResourcesBuildPhase section */
 		D0C396798A0FF459FE864571 /* Resources */ = {

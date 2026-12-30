@@ -52,6 +52,15 @@ in [the cask](Casks/virtual-label-printer.rb).
 swift run VirtualLabelPrinter
 ```
 
+## App updates
+
+Packaged release builds check for new GitHub releases automatically. Use
+**Check for Updates…** in the menu bar menu to check immediately. Sparkle
+verifies the update before installing it and offers automatic installation
+as a user option.
+Install the first Sparkle-enabled release from GitHub or Homebrew to start
+receiving updates.
+
 ## Open in Xcode (native app target)
 
 The Xcode project is checked in. Open it directly:
@@ -130,7 +139,10 @@ xcrun notarytool store-credentials virtual-label-printer
 
 Commit the release changes, including the updated packaging script. Once
 that commit is on GitHub, check it out and run these commands to create a
-version tag and prepare the release.
+version tag and prepare the release. The Sparkle signing key for
+`nl.targeter.virtual-label-printer` must be available in the release Mac's
+Keychain. Keep a secure backup of that key and import the same key when moving
+the release workflow to another Mac. The public key is pinned in the app.
 
 ```bash
 git tag -a v1.0.0 -m "Release v1.0.0"
@@ -144,13 +156,18 @@ tests, and uses the tag and its first-parent commit count as the app version
 and build number. The release build targets the build Mac's architecture.
 The script signs with hardened runtime and a secure timestamp, waits for
 Apple to accept the notarization, staples the ticket, and verifies the app
-extracted from the final ZIP. It saves the ZIP in `dist/` and attaches it to
-a draft GitHub release with generated notes. Review the draft and smoke-test
-the app on a test account before publishing in GitHub.
+extracted from the final ZIP. Sparkle signs that ZIP and the `appcast.xml`
+update feed. Both files are saved in `dist/` and attached to the draft GitHub
+release with generated notes.
 
-If GitHub creates the draft but the upload fails, check the draft and attach
-the verified ZIP from `dist/` in GitHub. If Apple rejects notarization, the
-submission ID in the script output lets you retrieve the log.
+Review the draft and smoke-test the app on a test account. Publish the release
+with both assets and mark it as **Latest** so Sparkle can find the feed. Keep
+the app's build number increasing between releases, including after any Git
+history rewrite.
+
+If GitHub creates the draft but the upload fails, attach both verified assets
+from `dist/` in GitHub. If Apple rejects notarization, the submission ID in
+the script output lets you retrieve the log.
 
 ```bash
 xcrun notarytool log SUBMISSION_ID --keychain-profile virtual-label-printer
