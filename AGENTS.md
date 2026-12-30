@@ -29,7 +29,7 @@ virtual-label-printer/
 | Stateful config + restarts | `App/AppState.swift` | persisted port/label size, server restart wiring |
 | HTTP/HTTPS listeners + routes | `Core/Networking/ServerController.swift` | `/available`, `/default`, `/write`, `/read` |
 | HTTP parsing primitives | `Core/Networking/HTTPTypes.swift` | request parse, response serialization |
-| TLS identity handling | `Core/Security/TLSIdentityManager.swift` | self-signed certificate generation, identity import, and user-domain trust |
+| TLS identity handling | `Core/Security/TLSIdentityManager.swift` | local CA and server certificate generation, identity import, and user-domain trust |
 | ZPL render API | `Core/Rendering/ZPLRenderer.swift` | Labelary call with selected label dimensions |
 | Preview window behavior | `App/PreviewWindowManager.swift` | monitor placement, no focus steal, payload collapse state |
 | Packaging flow | `scripts/package-macos.sh`, `App/Resources/Info.plist` | `.app` + `.zip`, optional signing |
@@ -37,7 +37,7 @@ virtual-label-printer/
 ## CONVENTIONS
 
 - Browser Print compatibility takes precedence over internal API preferences.
-- Default loopback ports are HTTP `9100` and HTTPS `9101`. The app uses a self-signed certificate and scopes user trust to `localhost`.
+- Default loopback ports are HTTP `9100` and HTTPS `9101`. The app trusts a dedicated local CA for SSL in the user Keychain. The CA issues only the loopback server certificate and the app discards the CA private key after signing.
 - Keep the `/available` response envelope as `{"printer":[...]}`. `/default` returns the first configured printer, and `/write` and `/read` must stay compatible with existing clients.
 - Persisted settings keys are stable: `emulator.port`, `emulator.https-port`, `emulator.printers`, `emulator.label-size`, `preview.payload.expanded`.
 - Label sizes exposed in UI map to Labelary dimensions: `10x5`, `10x15`, `10x21`.

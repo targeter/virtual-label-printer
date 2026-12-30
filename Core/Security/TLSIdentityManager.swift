@@ -36,10 +36,9 @@ final class TLSIdentityManager {
     private let passphrase = "virtual-label-printer"
 
     func loadOrCreateIdentity() throws -> (identity: SecIdentity, certificates: [SecCertificate]) {
-        let paths = try certificatePaths()
-        try ensureCertificateFiles(paths: paths)
+        let directory = try identityDirectory()
 
-        let data = try Data(contentsOf: paths.pkcs12)
+        let data = try Data(contentsOf: directory.appendingPathComponent("localhost-identity.p12"))
         var importedItems: CFArray?
         var options: [String: Any] = [kSecImportExportPassphrase as String: passphrase]
         if #available(macOS 15.0, *) {
@@ -59,10 +58,9 @@ final class TLSIdentityManager {
     }
 
     func trustCertificateForCurrentUser() throws -> CertificateTrustResult {
-        let paths = try certificatePaths()
-        try ensureCertificateFiles(paths: paths)
+        let directory = try identityDirectory()
 
-        let pem = try String(contentsOf: paths.cert, encoding: .utf8)
+        let pem = try String(contentsOf: directory.appendingPathComponent("localhost-ca.pem"), encoding: .utf8)
         let lines = pem.split(whereSeparator: \.isNewline)
         guard lines.first == "-----BEGIN CERTIFICATE-----",
               lines.last == "-----END CERTIFICATE-----",
@@ -83,14 +81,14 @@ final class TLSIdentityManager {
             )
         }
 
-        if isLocalhostTrusted(certificate) {
+        if isTrustedForSSL(certificate) {
             return .alreadyTrusted
         }
 
-        let sslPolicy = SecPolicyCreateSSL(true, "localhost" as CFString)
+        // Chrome and Firefox import SSL trust, but ignore hostname-scoped Keychain entries.
+        let sslPolicy = SecPolicyCreateSSL(true, nil)
         let trustSettings: [[String: Any]] = [[
             kSecTrustSettingsPolicy as String: sslPolicy,
-            kSecTrustSettingsPolicyString as String: "localhost",
             kSecTrustSettingsResult as String: SecTrustSettingsResult.trustRoot.rawValue
         ]]
 
@@ -110,82 +108,108 @@ final class TLSIdentityManager {
         return .installed
     }
 
-    private func certificatePaths() throws -> (directory: URL, cert: URL, key: URL, pkcs12: URL) {
-        guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+    private func identityDirectory() throws -> URL {
+        let fileManager = FileManager.default
+        guard let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             throw TLSIdentityError.appSupportDirectoryUnavailable
         }
-        // Keep the legacy identity intact. It lacks a subject alternative name.
-        let directory = appSupport
-            .appendingPathComponent("VirtualLabelPrinter", isDirectory: true)
-            .appendingPathComponent("localhost-tls-v2", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return (
-            directory,
-            directory.appendingPathComponent("localhost-cert.pem"),
-            directory.appendingPathComponent("localhost-key.pem"),
-            directory.appendingPathComponent("localhost-identity.p12")
-        )
+
+        let storage = appSupport.appendingPathComponent("VirtualLabelPrinter", isDirectory: true)
+        let identity = storage.appendingPathComponent("localhost-tls-v3", isDirectory: true)
+        guard !fileManager.fileExists(atPath: identity.path) else {
+            return identity
+        }
+
+        let staging = storage.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fileManager.createDirectory(at: staging, withIntermediateDirectories: true, attributes: [
+            .posixPermissions: 0o700
+        ])
+        defer { try? fileManager.removeItem(at: staging) }
+
+        try generateIdentity(in: staging)
+        do {
+            try fileManager.moveItem(at: staging, to: identity)
+        } catch {
+            // Another instance may have finished generating the identity first.
+            guard fileManager.fileExists(atPath: identity.path) else { throw error }
+        }
+        return identity
     }
 
-    private func generateCertificateFiles(paths: (directory: URL, cert: URL, key: URL, pkcs12: URL)) throws {
-        guard FileManager.default.isReadableFile(atPath: "/usr/bin/openssl") else {
+    private func generateIdentity(in directory: URL) throws {
+        guard FileManager.default.isExecutableFile(atPath: "/usr/bin/openssl") else {
             throw TLSIdentityError.opensslMissing
         }
 
-        try runOpenSSL(arguments: [
-            "req", "-x509", "-newkey", "rsa:2048", "-nodes",
-            "-keyout", paths.key.path,
-            "-out", paths.cert.path,
-            "-days", "825",
-            "-sha256",
-            "-subj", "/CN=localhost",
-            "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1",
-            "-addext", "extendedKeyUsage=serverAuth"
-        ])
+        let work = directory.appendingPathComponent("work", isDirectory: true)
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: false)
+        let authority = directory.appendingPathComponent("localhost-ca.pem")
+        let authorityKey = work.appendingPathComponent("ca.key")
+        let key = work.appendingPathComponent("localhost.key")
+        let request = work.appendingPathComponent("localhost.csr")
+        let certificate = work.appendingPathComponent("localhost.pem")
+        let extensions = work.appendingPathComponent("localhost.ext")
 
         try runOpenSSL(arguments: [
-            "pkcs12", "-export",
-            "-inkey", paths.key.path,
-            "-in", paths.cert.path,
-            "-out", paths.pkcs12.path,
+            "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-sha256",
+            "-keyout", authorityKey.path, "-out", authority.path,
+            "-days", "825", "-subj", "/CN=Virtual Label Printer Local CA",
+            "-addext", "basicConstraints=critical,CA:TRUE,pathlen:0",
+            "-addext", "keyUsage=critical,keyCertSign",
+            "-addext", "nameConstraints=critical,permitted;DNS:localhost,permitted;IP:127.0.0.1/255.255.255.255,permitted;IP:::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"
+        ])
+        try runOpenSSL(arguments: [
+            "req", "-new", "-newkey", "rsa:2048", "-nodes", "-sha256",
+            "-keyout", key.path, "-out", request.path, "-subj", "/CN=localhost"
+        ])
+        try """
+        basicConstraints=critical,CA:FALSE
+        keyUsage=critical,digitalSignature,keyEncipherment
+        extendedKeyUsage=serverAuth
+        subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1
+        """.write(to: extensions, atomically: true, encoding: .utf8)
+        try runOpenSSL(arguments: [
+            "x509", "-req", "-sha256", "-days", "825",
+            "-in", request.path, "-out", certificate.path,
+            "-CA", authority.path, "-CAkey", authorityKey.path,
+            "-set_serial", "0x" + UUID().uuidString.replacingOccurrences(of: "-", with: ""),
+            "-extfile", extensions.path
+        ])
+
+        // The CA signs only this identity. Remove its private key before publishing the identity.
+        try FileManager.default.removeItem(at: authorityKey)
+        try runOpenSSL(arguments: [
+            "pkcs12", "-export", "-inkey", key.path, "-in", certificate.path,
+            "-certfile", authority.path,
+            "-out", directory.appendingPathComponent("localhost-identity.p12").path,
             "-passout", "pass:\(passphrase)"
         ])
+        try FileManager.default.removeItem(at: work)
     }
 
-    private func ensureCertificateFiles(paths: (directory: URL, cert: URL, key: URL, pkcs12: URL)) throws {
-        let fileManager = FileManager.default
-        let hasPKCS12 = fileManager.fileExists(atPath: paths.pkcs12.path)
-        let hasCertificate = fileManager.fileExists(atPath: paths.cert.path)
-        let hasKey = fileManager.fileExists(atPath: paths.key.path)
-
-        if hasPKCS12 && hasCertificate && hasKey {
-            return
-        }
-
-        try generateCertificateFiles(paths: paths)
-    }
-
-    private func isLocalhostTrusted(_ certificate: SecCertificate) -> Bool {
+    private func isTrustedForSSL(_ certificate: SecCertificate) -> Bool {
         var trustSettings: CFArray?
         let status = SecTrustSettingsCopyTrustSettings(certificate, .user, &trustSettings)
         guard status == errSecSuccess,
-              let items = trustSettings as? [[String: Any]] else {
+              let settings = trustSettings as? [[String: Any]] else {
             return false
         }
 
-        for item in items {
-            let policyString = item[kSecTrustSettingsPolicyString as String] as? String
-            let resultRaw = (item[kSecTrustSettingsResult as String] as? NSNumber)?.intValue
-                ?? Int(SecTrustSettingsResult.invalid.rawValue)
-
-            let isTrustedResult = resultRaw == Int(SecTrustSettingsResult.trustRoot.rawValue)
-
-            if isTrustedResult && (policyString == nil || policyString == "localhost") {
-                return true
+        return settings.isEmpty || settings.contains { setting in
+            guard setting[kSecTrustSettingsPolicyString as String] == nil,
+                  setting[kSecTrustSettingsApplication as String] == nil,
+                  setting[kSecTrustSettingsKeyUsage as String] == nil else {
+                return false
             }
+            if let policy = setting[kSecTrustSettingsPolicy as String] {
+                guard let properties = SecPolicyCopyProperties(policy as! SecPolicy) as NSDictionary?,
+                      properties[kSecPolicyOid] as? String == kSecPolicyAppleSSL as String else {
+                    return false
+                }
+            }
+            let result = setting[kSecTrustSettingsResult as String] as? UInt32
+            return result == nil || result == SecTrustSettingsResult.trustRoot.rawValue
         }
-
-        return false
     }
 
     private func runOpenSSL(arguments: [String]) throws {

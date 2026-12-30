@@ -12,7 +12,7 @@ Virtual Label Printer lets you test and demo macOS label printer integrations wi
 The app serves both HTTP and HTTPS on `127.0.0.1`:
 
 - HTTP defaults to `9100`
-- HTTPS defaults to `9101` (self-signed localhost certificate)
+- HTTPS defaults to `9101` (localhost certificate issued by a local CA)
 
 You can change both ports from the menu bar popover.
 
@@ -69,7 +69,9 @@ After launch, you will see a printer icon in the macOS menu bar. You can use Bro
 - `http://127.0.0.1:9100`
 - `https://127.0.0.1:9101`
 
-To use HTTPS with certificate verification, click **Trust HTTPS Cert** in the menu bar popover and connect to `https://localhost:9101`. The app sets trust for `localhost` in your user Keychain.
+To use HTTPS with certificate verification, click **Trust HTTPS Cert** in the menu bar popover and connect to `https://localhost:9101`. The app adds its dedicated local CA to your user Keychain for SSL. It issues a single server certificate for `localhost` and the loopback IP addresses, then deletes the CA's private key.
+
+Click **Trust HTTPS Cert** again after updating from a version that used a self-signed server certificate. If Firefox still reports an unknown issuer, check that **Allow Firefox to automatically trust third-party root certificates you install** is enabled under **Settings → Privacy & Security → Certificates**.
 
 Check the listeners and certificate trust with:
 
