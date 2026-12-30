@@ -54,10 +54,14 @@ swift run VirtualLabelPrinter
 
 ## App updates
 
-Packaged release builds check for new GitHub releases automatically. Use
-**Check for Updates…** in the menu bar menu to check immediately. Sparkle
-verifies the update before installing it and offers automatic installation
-as a user option.
+Open **About Virtual Label Printer** in the menu bar menu to see the running
+app's version and build number and visit its GitHub repository.
+
+Packaged release builds check for new GitHub releases automatically by default.
+Change that preference under **Settings → General → Software Updates**.
+Use **Check Now** there or **Check for Updates…** in the menu bar menu to check
+manually. Sparkle verifies updates before installation and offers automatic
+installation as a separate user option.
 Install the first Sparkle-enabled release from GitHub or Homebrew to start
 receiving updates.
 

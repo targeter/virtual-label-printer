@@ -1,12 +1,13 @@
 import AppKit
 import SwiftUI
+import Sparkle
 
 @MainActor
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private static var shared: SettingsWindowController?
 
-    static func show() {
-        let controller = shared ?? SettingsWindowController()
+    static func show(updater: SPUUpdater?) {
+        let controller = shared ?? SettingsWindowController(updater: updater)
         shared = controller
         controller.showWindow(nil)
     }
@@ -17,7 +18,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
-    private init() {
+    private init(updater: SPUUpdater?) {
         let contentSize = NSSize(width: 680, height: 500)
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: contentSize),
@@ -32,7 +33,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.toolbarStyle = .automatic
         window.isReleasedWhenClosed = false
         window.delegate = self
-        let hostingController = NSHostingController(rootView: SettingsView().environmentObject(AppState.shared))
+        let hostingController = NSHostingController(
+            rootView: SettingsView(updater: updater).environmentObject(AppState.shared)
+        )
         hostingController.sizingOptions = []
         window.contentViewController = hostingController
         window.setContentSize(contentSize)

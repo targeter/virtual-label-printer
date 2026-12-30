@@ -1,12 +1,17 @@
 import SwiftUI
+import Sparkle
 
 struct SettingsView: View {
+    let updater: SPUUpdater?
+
     private enum Pane: CaseIterable, Hashable {
+        case general
         case printers
         case connection
 
         var title: String {
             switch self {
+            case .general: return "General"
             case .printers: return "Printers"
             case .connection: return "Connection"
             }
@@ -14,6 +19,7 @@ struct SettingsView: View {
 
         var icon: String {
             switch self {
+            case .general: return "gearshape"
             case .printers: return "printer"
             case .connection: return "network"
             }
@@ -49,6 +55,8 @@ struct SettingsView: View {
         } detail: {
             Group {
                 switch currentPane {
+                case .general:
+                    GeneralSettingsPane(updater: updater)
                 case .printers:
                     PrinterSettingsPane()
                 case .connection:
@@ -76,6 +84,54 @@ struct SettingsView: View {
                 .disabled(historyIndex == history.count - 1)
             }
         }
+    }
+}
+
+private struct GeneralSettingsPane: View {
+    let updater: SPUUpdater?
+
+    var body: some View {
+        Form {
+            Section("Software Updates") {
+                if let updater {
+                    SoftwareUpdateControls(updater: updater)
+                } else {
+                    Text("Software updates are unavailable in this build.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .settingsFormStyle()
+    }
+}
+
+private struct SoftwareUpdateControls: View {
+    let updater: SPUUpdater
+    @State private var automaticallyChecks: Bool
+    @State private var canCheck: Bool
+
+    init(updater: SPUUpdater) {
+        self.updater = updater
+        _automaticallyChecks = State(initialValue: updater.automaticallyChecksForUpdates)
+        _canCheck = State(initialValue: updater.canCheckForUpdates)
+    }
+
+    var body: some View {
+        Group {
+            Toggle("Automatically check for updates", isOn: Binding(
+                get: { automaticallyChecks },
+                set: { enabled in
+                    automaticallyChecks = enabled
+                    updater.automaticallyChecksForUpdates = enabled
+                }
+            ))
+            .toggleStyle(.checkbox)
+
+            Button("Check Now", action: updater.checkForUpdates)
+                .disabled(!canCheck)
+        }
+        .onReceive(updater.publisher(for: \.automaticallyChecksForUpdates)) { automaticallyChecks = $0 }
+        .onReceive(updater.publisher(for: \.canCheckForUpdates)) { canCheck = $0 }
     }
 }
 

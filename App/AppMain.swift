@@ -71,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         addAction("Settings…", #selector(openSettings), key: ",", to: menu)
 
         menu.addItem(.separator())
+        addAction("About Virtual Label Printer", #selector(showAbout), to: menu)
         if updaterController != nil {
             addAction("Check for Updates…", #selector(checkForUpdates), to: menu)
         }
@@ -89,6 +90,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
         let app = NSMenuItem()
         let appMenu = NSMenu()
+        addAction("About Virtual Label Printer", #selector(showAbout), to: appMenu)
+        appMenu.addItem(.separator())
         addAction("Quit Virtual Label Printer", #selector(quit), key: "q", to: appMenu)
         app.submenu = appMenu
         mainMenu.addItem(app)
@@ -174,8 +177,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         appState.applyPrinterAction(selection.action, to: selection.printer)
     }
 
+    @objc private func showAbout() {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        let credits = NSAttributedString(
+            string: "GitHub",
+            attributes: [
+                .link: "https://github.com/targeter/virtual-label-printer",
+                .paragraphStyle: paragraph
+            ]
+        )
+
+        if #available(macOS 14.0, *) {
+            NSApp.activate()
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        // AppKit reads the marketing version and build from the running bundle.
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: "Virtual Label Printer",
+            .credits: credits
+        ])
+    }
+
     @objc private func showLabels() { appState.showLabelWindow() }
-    @objc private func openSettings() { SettingsWindowController.show() }
+    @objc private func openSettings() { SettingsWindowController.show(updater: updaterController?.updater) }
     @objc private func openBrowserTest() { appState.openBrowserTest() }
     @objc private func checkForUpdates() { updaterController?.checkForUpdates(nil) }
     @objc private func quit() { NSApp.terminate(nil) }
