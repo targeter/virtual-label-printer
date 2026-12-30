@@ -24,7 +24,10 @@ let package = Package(
                 "VirtualLabelPrinter.xcodeproj",
                 "scripts"
             ],
-            sources: ["App", "Core"]
+            sources: ["App", "Core"],
+            linkerSettings: [
+                .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path"])
+            ]
         ),
         .testTarget(
             name: "VirtualLabelPrinterTests",
