@@ -1,32 +1,6 @@
 # Virtual Label Printer (macOS menu bar)
 
-Virtual Label Printer lets you test and demo macOS label printer integrations without physical hardware. It emulates Zebra Browser Print and renders captured ZPL jobs as previews.
-
-## What it emulates
-
-- `GET /available`
-- `GET /default`
-- `POST /write`
-- `GET /read` and `POST /read`
-
-The app serves both HTTP and HTTPS on `127.0.0.1`:
-
-- HTTP defaults to `9100`
-- HTTPS defaults to `9101` (localhost certificate issued by a local CA)
-
-The menu bar shows server status and the number of configured printers. Use **Show Labels** to reopen the preview, or **Settings…** to manage printers and connections.
-
-Open **Settings… → Printers** to configure multiple emulated printers:
-
-- Add/remove printers
-- Set each printer name
-- Set each printer paper size (persisted per printer)
-
-Supported sizes:
-
-- `10 x 5 cm` (default)
-- `10 x 15 cm`
-- `10 x 21 cm`
+Virtual Label Printer lets you test and demo macOS label printer integrations without physical hardware. It emulates Zebra Browser Print, renders captured ZPL jobs as previews, and lets you simulate printer faults and recovery.
 
 ## Install with Homebrew
 
@@ -46,10 +20,54 @@ through policy.
 For each published release, update the version and the published ZIP's SHA-256
 in [the cask](Casks/virtual-label-printer.rb).
 
-## Run
+## Get started
+
+The setup guide opens automatically on a clean installation. Use it to add and name printers, select their label sizes, and choose a default with **Make Default**. The HTTPS step shows certificate trust and connection status separately. After you trust the local CA, the guide checks printer discovery at both `localhost` and `127.0.0.1` on your configured HTTPS port.
+
+The emulator runs during setup. **Skip Setup** is available on every step, and saved printer settings stay in effect. If you close an unfinished first-run guide, it starts again from the overview on your next launch. Open **Setup Guide…** from the printer icon in the macOS menu bar to revisit it. While the guide is open, clicking the icon brings its window forward.
+
+### Test from your browser
+
+1. Choose **Open Browser Test** in the guide or menu bar. The app passes your configured HTTPS port to the [Browser Print test page](https://targeter.github.io/virtual-label-printer/).
+2. Click **Find Printers**. The page lists the printers your browser can reach and marks the default. If your browser asks for local network access, allow it for the test page.
+3. Choose a printer and click **Print Test Label**. The page confirms that the emulator received the sample ZPL. Check the rendered result in the app, or reopen it with **Show Labels**.
+
+If GitHub Pages is unavailable, you can serve the same page from a local checkout with Python 3:
 
 ```bash
-swift run VirtualLabelPrinter
+python3 -m http.server 8000 --bind 127.0.0.1 --directory BrowserTest
+```
+
+Open [the local test page](http://127.0.0.1:8000/) and enter your HTTPS port. The test still connects to the emulator over HTTPS and requires certificate trust.
+
+## Printers and connections
+
+In the menu bar, **Printers** lists each printer and its active faults. **Settings… → Printers** lets you add, remove, and rename printers and set each printer’s label size. Supported sizes are `10 x 5 cm` (default), `10 x 15 cm`, and `10 x 21 cm`. To change the default printer, use **Make Default** in the setup guide and save the list.
+
+Browser Print clients can use these default addresses:
+
+| Protocol | Address |
+| --- | --- |
+| HTTP | `http://127.0.0.1:9100` |
+| HTTPS | `https://localhost:9101` or `https://127.0.0.1:9101` |
+
+Use **Settings… → Connection** to change the ports, manage HTTPS trust, or inspect the last request.
+
+### Trust the local HTTPS certificate
+
+Choose **Trust HTTPS Certificate** in the guide or under **Settings… → Connection** and approve the macOS prompt. The app adds its dedicated local CA to your user Keychain for SSL. It issues a single server certificate for `localhost` and the loopback IP addresses, then deletes the CA's private key.
+
+If **Set Up HTTPS Certificate…** appears in the menu bar after an upgrade, use it to open the HTTPS step and trust the current CA.
+
+If Firefox was running when you trusted the CA, quit it completely and reopen it. Make sure **Allow Firefox to automatically trust third-party root certificates you install** is enabled under **Settings → Privacy & Security → Certificates**.
+
+If Firefox still shows `SEC_ERROR_UNKNOWN_ISSUER`, open **View Certificates → Authorities → Import** in those same settings. Select `~/Library/Application Support/VirtualLabelPrinter/localhost-tls-v3/localhost-ca.pem` and enable website trust for this CA.
+
+Check discovery on both listeners with:
+
+```bash
+curl http://127.0.0.1:9100/available
+curl https://localhost:9101/available
 ```
 
 ## App updates
@@ -65,9 +83,13 @@ installation as a separate user option.
 Install the first Sparkle-enabled release from GitHub or Homebrew to start
 receiving updates.
 
-## Open in Xcode (native app target)
+## Build from source
 
-The Xcode project is checked in. Open it directly:
+```bash
+swift run VirtualLabelPrinter
+```
+
+To use the native app target, open the checked-in Xcode project:
 
 ```bash
 open VirtualLabelPrinter.xcodeproj
@@ -77,31 +99,9 @@ Inside Xcode you can configure Signing & Capabilities and other app target prope
 
 The icon is generated to `App/Resources/AppIcon.icns`.
 
-After launch, you will see a printer icon in the macOS menu bar. You can use Browser Print client code against either:
+## Browser Print behavior
 
-- `http://127.0.0.1:9100`
-- `https://127.0.0.1:9101`
-
-On a clean installation, the setup guide opens automatically. It helps you configure printers, trust the local HTTPS CA, and verify the connection. **Skip Setup** is available throughout the guide. You can reopen it from **Setup Guide…** in the menu bar. While the guide is open, clicking the printer icon brings its window forward.
-
-Use **Open Browser Test** in the guide or menu bar to [test Browser Print in your browser](https://targeter.github.io/virtual-label-printer/). The test page discovers local printers and can send a sample label to the printer you choose. Look for its preview in Virtual Label Printer.
-
-To use HTTPS with certificate verification, open **Settings… → Connection** and click **Trust HTTPS Certificate**. Then connect to `https://localhost:9101`. The app adds its dedicated local CA to your user Keychain for SSL. It issues a single server certificate for `localhost` and the loopback IP addresses, then deletes the CA's private key.
-
-On a new installation, or when the app prompts you after an upgrade, click **Trust HTTPS Certificate** and approve the macOS prompt. If Firefox was running, quit it completely and reopen it. Make sure **Allow Firefox to automatically trust third-party root certificates you install** is enabled under **Settings → Privacy & Security → Certificates**.
-
-If Firefox still shows `SEC_ERROR_UNKNOWN_ISSUER`, open **View Certificates → Authorities → Import** in those same settings. Select `~/Library/Application Support/VirtualLabelPrinter/localhost-tls-v3/localhost-ca.pem` and enable website trust for this CA.
-
-Check the listeners and certificate trust with:
-
-```bash
-curl http://127.0.0.1:9100/available
-curl https://localhost:9101/available
-```
-
-Before trusting the certificate, `curl -k https://localhost:9101/available` can check whether the HTTPS listener responds.
-
-## Behavior
+The emulator supports `GET /available`, `GET /default`, `POST /write`, and `GET /read` or `POST /read`.
 
 - Requests to `/write` with a ZPL body containing `^XA` are treated as print jobs.
 - The emulator resolves the target printer from request hints (`uid` / `printer` / `device` / `name` in query/body/headers) and falls back to the first configured printer.
@@ -110,7 +110,7 @@ Before trusting the certificate, `curl -k https://localhost:9101/available` can 
 
 ## Simulate printer faults
 
-Open the menu bar app and choose a printer under **Printers**. Active conditions appear next to its name. Click a checked menu item again to clear that condition.
+Open the menu bar app and choose a printer under **Printers**. You can combine faults on the same printer. Active conditions appear next to its name. Toggle **Paused**, **Cover Open**, and **Unreachable** independently. Paper-out recovery uses **Refill Paper** followed by **Resume (FEED)**.
 
 | Control | Browser Print behavior |
 | --- | --- |
