@@ -241,16 +241,17 @@ final class PreviewWindowManager: NSObject, NSWindowDelegate {
         content.addArrangedSubview(toggle)
 
         if item.payloadExpanded {
-            let payloadScroll = NSScrollView()
-            payloadScroll.hasVerticalScroller = true
-            payloadScroll.autohidesScrollers = true
+            let payloadScroll = NSTextView.scrollableTextView()
             payloadScroll.translatesAutoresizingMaskIntoConstraints = false
-
-            let payload = NSTextView()
-            payload.isEditable = false
-            payload.string = item.zpl
-            payload.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
-            payloadScroll.documentView = payload
+            if let payload = payloadScroll.documentView as? NSTextView {
+                payload.isEditable = false
+                payload.isSelectable = true
+                payload.isRichText = false
+                payload.textContainerInset = NSSize(width: 4, height: 6)
+                payload.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+                payload.textColor = .textColor
+                payload.string = item.zpl
+            }
             content.addArrangedSubview(payloadScroll)
             NSLayoutConstraint.activate([
                 payloadScroll.widthAnchor.constraint(equalTo: content.widthAnchor),
