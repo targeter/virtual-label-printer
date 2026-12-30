@@ -104,14 +104,18 @@ Before trusting the certificate, `curl -k https://localhost:9101/available` can 
 - The emulator sends ZPL to Labelary for rendering using that printer's configured paper size.
 - A single preview window opens at the top right of the active display without taking focus. New labels append at the bottom with the receiving printer name and original ZPL. Remove individual labels with their circular close buttons or reopen the window with **Show Labels**.
 
-## Simulate paper out
+## Simulate printer faults
 
-1. In the menu bar app, find your printer under **Printers** and choose **Simulate Paper Out** from its submenu. The printer remains discoverable. During paper-out it sends no `~HS` response, so Browser Print reads return HTTP 200 with an empty body after about 500 ms.
-2. Jobs accepted for the affected printer wait in arrival order. Other printers can still print.
-3. Open the same printer submenu and choose **Refill Paper**, then **Resume (FEED)**. Each waiting job produces one preview when rendering succeeds. A new request to print the same ZPL counts as another job.
-4. Quit the emulator to discard simulated faults and pending jobs.
+Open the menu bar app and choose a printer under **Printers**. Active conditions appear next to its name. Click a checked menu item again to clear that condition.
 
-In CityHub Scan, enable the host-status check after printing to exercise this flow. CityHub Scan treats the empty `~HS` response as a host-status error. The Zebra Browser Print JavaScript SDK reports it as **Offline**.
+| Control | Browser Print behavior |
+| --- | --- |
+| **Paused** | The printer accepts writes and holds jobs. `~HS` reports the pause flag. The menu or the standalone ZPL commands `~PP` and `~PS` can pause and resume printing. |
+| **Cover Open** | The printer accepts writes and holds jobs. An unanswered `~HS` read returns HTTP 200 with an empty body after about 500 ms. `~HQES` reports the head-open bit. Closing the cover releases jobs when the printer is otherwise ready. |
+| **Unreachable** | The printer remains discoverable. Reads and writes targeting it return the Browser Print connection error (HTTP 500). Failed writes do not enter the printer queue. Jobs already accepted can continue printing. |
+| **Simulate Paper Out** | The printer accepts writes and holds jobs. `~HS` waits for the read timeout, and `~HQES` reports media out. Choose **Refill Paper**, then **Resume (FEED)** to release jobs. |
+
+A printer resumes its queued jobs in arrival order when its printing holds are cleared. Each successful render produces one preview, and a client re-sending a job submits another copy. Faults and queued jobs are cleared when the emulator quits.
 
 ## Notes
 

@@ -18,7 +18,6 @@ final class AppState: ObservableObject {
     @Published var portMessage: String?
     @Published var certificateTrustMessage: String?
     @Published var printers: [PrinterConfig]
-    @Published private var printerMediaStates: [UUID: PrinterMediaState] = [:]
 
     private(set) var httpPort: UInt16
     private(set) var httpsPort: UInt16
@@ -130,8 +129,6 @@ final class AppState: ObservableObject {
         }
         let changed = saved != printers
         printers = saved
-        let ids = Set(saved.map(\.id))
-        printerMediaStates = printerMediaStates.filter { ids.contains($0.key) }
         persistPrinters()
         if changed {
             restartServer(message: "Updated setup printers.")
@@ -168,7 +165,6 @@ final class AppState: ObservableObject {
             return
         }
         printers.removeAll { $0.id == id }
-        printerMediaStates.removeValue(forKey: id)
         persistPrinters()
         restartServer(message: "Removed printer.")
     }
@@ -189,14 +185,12 @@ final class AppState: ObservableObject {
         restartServer(message: "Updated printer paper sizes.")
     }
 
-    func mediaState(for id: UUID) -> PrinterMediaState {
-        printerMediaStates[id] ?? .ready
+    func printerStatus(for id: UUID) -> PrinterStatus {
+        printerSpool.status(for: id)
     }
 
-    func applyMediaAction(_ action: PrinterMediaState.Action, to id: UUID) {
-        if let state = printerSpool.apply(action, to: id) {
-            printerMediaStates[id] = state
-        }
+    func applyPrinterAction(_ action: PrinterStatus.Action, to id: UUID) {
+        printerSpool.apply(action, to: id)
     }
 
     func showLabelWindow() {

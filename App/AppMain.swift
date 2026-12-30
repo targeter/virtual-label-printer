@@ -115,26 +115,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     private func printerMenu(for printer: AppState.PrinterConfig) -> NSMenuItem {
-        let title: String
-        let actionTitle: String
-        switch appState.mediaState(for: printer.id) {
+        let status = appState.printerStatus(for: printer.id)
+        var activeStates: [String] = []
+        if status.isUnreachable { activeStates.append("Unreachable") }
+        if status.isCoverOpen { activeStates.append("Cover Open") }
+        if status.isManuallyPaused { activeStates.append("Paused") }
+
+        let mediaAction: (String, PrinterStatus.Action)
+        switch status.media {
         case .ready:
-            title = printer.name
-            actionTitle = "Simulate Paper Out"
+            mediaAction = ("Simulate Paper Out", .simulatePaperOut)
         case .paperOut:
-            title = "\(printer.name) (Paper Out)"
-            actionTitle = "Refill Paper"
+            activeStates.append("Paper Out")
+            mediaAction = ("Refill Paper", .refill)
         case .waitingForFeed:
-            title = "\(printer.name) (Waiting for FEED)"
-            actionTitle = "Resume (FEED)"
+            activeStates.append("Waiting for FEED")
+            mediaAction = ("Resume (FEED)", .feed)
         }
 
+        let title = activeStates.isEmpty ? printer.name : "\(printer.name) (\(activeStates.joined(separator: ", ")))"
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         let submenu = NSMenu()
-        let action = addAction(actionTitle, #selector(changePrinterMedia(_:)), to: submenu)
-        action.representedObject = printer.id
+        addPrinterAction("Paused", .setPaused(!status.isManuallyPaused), to: submenu, printer: printer.id, checked: status.isManuallyPaused)
+        addPrinterAction("Cover Open", .setCoverOpen(!status.isCoverOpen), to: submenu, printer: printer.id, checked: status.isCoverOpen)
+        addPrinterAction("Unreachable", .setUnreachable(!status.isUnreachable), to: submenu, printer: printer.id, checked: status.isUnreachable)
+        submenu.addItem(.separator())
+        addPrinterAction(mediaAction.0, mediaAction.1, to: submenu, printer: printer.id)
         item.submenu = submenu
         return item
+    }
+
+    private struct PrinterMenuSelection {
+        let printer: UUID
+        let action: PrinterStatus.Action
+    }
+
+    private func addPrinterAction(
+        _ title: String,
+        _ action: PrinterStatus.Action,
+        to menu: NSMenu,
+        printer: UUID,
+        checked: Bool = false
+    ) {
+        let item = addAction(title, #selector(changePrinterStatus(_:)), to: menu)
+        item.representedObject = PrinterMenuSelection(printer: printer, action: action)
+        item.state = checked ? .on : .off
     }
 
     @discardableResult
@@ -144,15 +169,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         return item
     }
 
-    @objc private func changePrinterMedia(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? UUID else { return }
-        let action: PrinterMediaState.Action
-        switch appState.mediaState(for: id) {
-        case .ready: action = .simulatePaperOut
-        case .paperOut: action = .refill
-        case .waitingForFeed: action = .feed
-        }
-        appState.applyMediaAction(action, to: id)
+    @objc private func changePrinterStatus(_ sender: NSMenuItem) {
+        guard let selection = sender.representedObject as? PrinterMenuSelection else { return }
+        appState.applyPrinterAction(selection.action, to: selection.printer)
     }
 
     @objc private func showLabels() { appState.showLabelWindow() }

@@ -183,12 +183,22 @@ final class ServerController {
             }
             return HTTPResponse(statusCode: 404, body: "No printers configured", additionalHeaders: corsHeaders)
         case ("POST", "/write"):
-            handleWrite(request, localPort: localPort)
+            guard let payload = parseWritePayload(request),
+                  let printer = resolvePrinter(for: request, localPort: localPort, targetHint: payload.targetHint) else {
+                return browserPrintTransferResponse(body: "{}")
+            }
+            guard printerSpool.write(payload.zpl, to: printer) else {
+                return printerConnectionError(printer, writing: true)
+            }
             return browserPrintTransferResponse(body: "{}")
         case ("GET", "/read"), ("POST", "/read"):
             let hint = requestJSON(request).flatMap(extractTargetHint)
-            let printer = resolvePrinter(for: request, localPort: localPort, targetHint: hint)
-            let response = printer.map { printerSpool.read(from: $0.id) } ?? ""
+            guard let printer = resolvePrinter(for: request, localPort: localPort, targetHint: hint) else {
+                return browserPrintTransferResponse(body: "")
+            }
+            guard let response = printerSpool.read(from: printer.id) else {
+                return printerConnectionError(printer, writing: false)
+            }
             return browserPrintTransferResponse(body: response)
         case ("GET", "/"):
             return HTTPResponse(statusCode: 200, body: "Virtual Label Printer", additionalHeaders: corsHeaders)
@@ -197,18 +207,12 @@ final class ServerController {
         }
     }
 
-    private func handleWrite(_ request: HTTPRequest, localPort: UInt16) {
-        guard let payload = parseWritePayload(request),
-              let printer = resolvePrinter(for: request, localPort: localPort, targetHint: payload.targetHint) else {
-            return
-        }
-
-        let zpl = payload.zpl
-        if zpl.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == "~HS" {
-            printerSpool.requestHostStatus(for: printer)
-        } else if zpl.contains("^XA") {
-            printerSpool.submit(zpl, to: printer)
-        }
+    private func printerConnectionError(_ printer: ServerPrinter, writing: Bool) -> HTTPResponse {
+        var headers = corsHeaders
+        headers["Content-Type"] = "text/plain"
+        let prefix = writing ? "Failed to write to device: " : ""
+        let reason = "Unable to establish connection to \(printer.name)"
+        return HTTPResponse(statusCode: 500, body: prefix + reason, additionalHeaders: headers)
     }
 
     private func parseWritePayload(_ request: HTTPRequest) -> (zpl: String, targetHint: String?)? {
