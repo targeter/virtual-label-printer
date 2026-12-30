@@ -20,6 +20,8 @@
 		C0A457F944792A4950F3A468 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 79CBA5BAB35E2F093302BD8C /* Cocoa.framework */; };
 		C1CF7BF17610B516592B6CD8 /* ZPLRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673D7ED33D6209C62081FE3E /* ZPLRenderer.swift */; };
 		EF35AD978A1A8CBF29E07A08 /* HTTPTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F980F15C3F4E73EB43C86278 /* HTTPTypes.swift */; };
+		1A2222222222222222222221 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B2222222222222222222221 /* SettingsWindowController.swift */; };
+		1A2222222222222222222222 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B2222222222222222222222 /* SettingsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -38,6 +40,8 @@
 		E473BCF09ECF38E8D06DD603 /* TLSIdentityManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TLSIdentityManager.swift; path = Core/Security/TLSIdentityManager.swift; sourceTree = "<group>"; };
 		F8D9B10BA6B7D53465E2F586 /* AppMain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppMain.swift; path = App/AppMain.swift; sourceTree = "<group>"; };
 		F980F15C3F4E73EB43C86278 /* HTTPTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPTypes.swift; path = Core/Networking/HTTPTypes.swift; sourceTree = "<group>"; };
+		1B2222222222222222222221 /* SettingsWindowController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsWindowController.swift; path = App/SettingsWindowController.swift; sourceTree = "<group>"; };
+		1B2222222222222222222222 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsView.swift; path = App/SettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -102,6 +106,8 @@
 			children = (
 				F8D9B10BA6B7D53465E2F586 /* AppMain.swift */,
 				0B82F65EC143328D2EE58E7A /* AppState.swift */,
+				1B2222222222222222222221 /* SettingsWindowController.swift */,
+				1B2222222222222222222222 /* SettingsView.swift */,
 				70D5DB779E0A78D3782FFC88 /* PreviewWindowManager.swift */,
 				081FB84E17B5A94C175F149E /* Resources */,
 			);
@@ -228,6 +234,8 @@
 				1A1111111111111111111111 /* BrowserPrintAvailableResponse.swift in Sources */,
 				1A1111111111111111111112 /* BrowserPrintDevice.swift in Sources */,
 				EF35AD978A1A8CBF29E07A08 /* HTTPTypes.swift in Sources */,
+				1A2222222222222222222221 /* SettingsWindowController.swift in Sources */,
+				1A2222222222222222222222 /* SettingsView.swift in Sources */,
 				3C76007BD101F137C6FE1A8C /* PreviewWindowManager.swift in Sources */,
 				1A1111111111111111111113 /* ServerEvent.swift in Sources */,
 				65533E6EFF41C386F1B232B1 /* ServerController.swift in Sources */,

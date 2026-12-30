@@ -14,9 +14,9 @@ The app serves both HTTP and HTTPS on `127.0.0.1`:
 - HTTP defaults to `9100`
 - HTTPS defaults to `9101` (localhost certificate issued by a local CA)
 
-You can change both ports from the menu bar popover.
+The menu bar shows server status and the number of configured printers. Use **Show Labels** to reopen the preview, or **Settings…** to manage printers and connections.
 
-You can configure multiple emulated printers from the menu bar:
+Open **Settings… → Printers** to configure multiple emulated printers:
 
 - Add/remove printers
 - Set each printer name
@@ -69,9 +69,9 @@ After launch, you will see a printer icon in the macOS menu bar. You can use Bro
 - `http://127.0.0.1:9100`
 - `https://127.0.0.1:9101`
 
-To use HTTPS with certificate verification, click **Trust HTTPS Cert** in the menu bar popover and connect to `https://localhost:9101`. The app adds its dedicated local CA to your user Keychain for SSL. It issues a single server certificate for `localhost` and the loopback IP addresses, then deletes the CA's private key.
+To use HTTPS with certificate verification, open **Settings… → Connection** and click **Trust HTTPS Certificate**. Then connect to `https://localhost:9101`. The app adds its dedicated local CA to your user Keychain for SSL. It issues a single server certificate for `localhost` and the loopback IP addresses, then deletes the CA's private key.
 
-On a new installation, or when the app prompts you after an upgrade, click **Trust HTTPS Cert** and approve the macOS prompt. If Firefox was running, quit it completely and reopen it. Make sure **Allow Firefox to automatically trust third-party root certificates you install** is enabled under **Settings → Privacy & Security → Certificates**.
+On a new installation, or when the app prompts you after an upgrade, click **Trust HTTPS Certificate** and approve the macOS prompt. If Firefox was running, quit it completely and reopen it. Make sure **Allow Firefox to automatically trust third-party root certificates you install** is enabled under **Settings → Privacy & Security → Certificates**.
 
 If Firefox still shows `SEC_ERROR_UNKNOWN_ISSUER`, open **View Certificates → Authorities → Import** in those same settings. Select `~/Library/Application Support/VirtualLabelPrinter/localhost-tls-v3/localhost-ca.pem` and enable website trust for this CA.
 
