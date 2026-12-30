@@ -1,6 +1,6 @@
 cask "virtual-label-printer" do
-  version "1.0.4"
-  sha256 "5c9417373cdde746763befe64b2db058dea3d5f4b56816f8178d6fd1f897bbb5"
+  version "1.0.5"
+  sha256 "c50f84e96b2f553eae1559dd57cbccd9ac28d21f483e89951d361b4b573ffed5"
 
   url "https://github.com/targeter/virtual-label-printer/releases/download/v#{version}/VirtualLabelPrinter-v#{version}.zip"
   name "Virtual Label Printer"
