@@ -85,17 +85,16 @@ private struct PrinterSettingsPane: View {
     var body: some View {
         Form {
             Section {
-                Button {
-                    appState.addPrinter()
-                } label: {
-                    Label("Add Printer", systemImage: "plus")
-                }
-            }
-
-            ForEach(appState.printers) { printer in
-                Section(printer.name) {
+                ForEach(appState.printers) { printer in
                     PrinterSettingsFields(printer: printer)
                 }
+            } header: {
+                Text("Printers")
+            } footer: {
+                Button("Add Printer", action: appState.addPrinter)
+                    .font(.body)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.top, 8)
             }
         }
         .settingsFormStyle()
@@ -113,30 +112,36 @@ private struct PrinterSettingsFields: View {
     }
 
     var body: some View {
-        LabeledContent("Name") {
-            TextField("Printer name", text: $draftName)
-                .labelsHidden()
-                .textFieldStyle(.roundedBorder)
-                .onSubmit(saveName)
+        VStack(alignment: .leading, spacing: 10) {
+            Label(printer.name, systemImage: "printer")
+                .font(.headline)
 
-            Button("Save", action: saveName)
-                .disabled(draftName == printer.name)
-        }
+            LabeledContent("Name") {
+                TextField("Printer name", text: $draftName)
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(saveName)
 
-        Picker("Paper size", selection: Binding(
-            get: { printer.labelSizeKey },
-            set: { appState.updatePrinterLabelSize(id: printer.id, key: $0) }
-        )) {
-            ForEach(appState.labelSizeKeys, id: \.self) { key in
-                Text(appState.labelSizeTitle(for: key)).tag(key)
+                Button("Save", action: saveName)
+                    .disabled(draftName == printer.name)
             }
-        }
-        .pickerStyle(.menu)
 
-        Button("Remove Printer", role: .destructive) {
-            appState.removePrinter(id: printer.id)
+            Picker("Paper size", selection: Binding(
+                get: { printer.labelSizeKey },
+                set: { appState.updatePrinterLabelSize(id: printer.id, key: $0) }
+            )) {
+                ForEach(appState.labelSizeKeys, id: \.self) { key in
+                    Text(appState.labelSizeTitle(for: key)).tag(key)
+                }
+            }
+            .pickerStyle(.menu)
+
+            Button("Remove Printer", role: .destructive) {
+                appState.removePrinter(id: printer.id)
+            }
+            .disabled(appState.printers.count == 1)
         }
-        .disabled(appState.printers.count == 1)
+        .padding(.vertical, 4)
     }
 
     private func saveName() {
