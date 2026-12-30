@@ -34,13 +34,21 @@ enum CertificateTrustResult {
 
 final class TLSIdentityManager {
     private let passphrase = "virtual-label-printer"
+    private let certificateFilename = "localhost-ca.pem"
+    private let identityFilename = "localhost-identity.p12"
+    private let migratedIdentityFilename = "zebra-browser-print-identity.p12"
 
     func loadOrCreateIdentity() throws -> (identity: SecIdentity, certificates: [SecCertificate]) {
         let directory = try identityDirectory()
 
-        let data = try Data(contentsOf: directory.appendingPathComponent("localhost-identity.p12"))
+        let migratedIdentity = directory.appendingPathComponent(migratedIdentityFilename)
+        let usesMigratedIdentity = FileManager.default.fileExists(atPath: migratedIdentity.path)
+        let identityFile = usesMigratedIdentity ? migratedIdentity : directory.appendingPathComponent(identityFilename)
+        let data = try Data(contentsOf: identityFile)
         var importedItems: CFArray?
-        var options: [String: Any] = [kSecImportExportPassphrase as String: passphrase]
+        var options: [String: Any] = [
+            kSecImportExportPassphrase as String: usesMigratedIdentity ? "zebra-emulator" : passphrase
+        ]
         if #available(macOS 15.0, *) {
             options[kSecImportToMemoryOnly as String] = true
         }
@@ -58,16 +66,7 @@ final class TLSIdentityManager {
     }
 
     func trustCertificateForCurrentUser() throws -> CertificateTrustResult {
-        let directory = try identityDirectory()
-
-        let pem = try String(contentsOf: directory.appendingPathComponent("localhost-ca.pem"), encoding: .utf8)
-        let lines = pem.split(whereSeparator: \.isNewline)
-        guard lines.first == "-----BEGIN CERTIFICATE-----",
-              lines.last == "-----END CERTIFICATE-----",
-              let der = Data(base64Encoded: lines.dropFirst().dropLast().joined()),
-              let certificate = SecCertificateCreateWithData(nil, der as CFData) else {
-            throw TLSIdentityError.certificateLoadFailed
-        }
+        let certificate = try loadAuthority(in: identityDirectory())
 
         let addStatus = SecItemAdd([
             kSecClass as String: kSecClassCertificate,
@@ -108,6 +107,22 @@ final class TLSIdentityManager {
         return .installed
     }
 
+    func isAuthorityTrustedForCurrentUser() throws -> Bool {
+        try isTrustedForSSL(loadAuthority(in: identityDirectory()))
+    }
+
+    private func loadAuthority(in directory: URL) throws -> SecCertificate {
+        let pem = try String(contentsOf: directory.appendingPathComponent(certificateFilename), encoding: .utf8)
+        let lines = pem.split(whereSeparator: \.isNewline)
+        guard lines.first == "-----BEGIN CERTIFICATE-----",
+              lines.last == "-----END CERTIFICATE-----",
+              let der = Data(base64Encoded: lines.dropFirst().dropLast().joined()),
+              let certificate = SecCertificateCreateWithData(nil, der as CFData) else {
+            throw TLSIdentityError.certificateLoadFailed
+        }
+        return certificate
+    }
+
     private func identityDirectory() throws -> URL {
         let fileManager = FileManager.default
         guard let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
@@ -126,7 +141,17 @@ final class TLSIdentityManager {
         ])
         defer { try? fileManager.removeItem(at: staging) }
 
-        try generateIdentity(in: staging)
+        let legacy = appSupport.appendingPathComponent("ZebraBrowserPrintEmulator", isDirectory: true)
+            .appendingPathComponent(identity.lastPathComponent, isDirectory: true)
+        let legacyCertificate = legacy.appendingPathComponent(certificateFilename)
+        let legacyIdentity = legacy.appendingPathComponent(identityFilename)
+        if fileManager.fileExists(atPath: legacyCertificate.path),
+           fileManager.fileExists(atPath: legacyIdentity.path) {
+            try fileManager.copyItem(at: legacyCertificate, to: staging.appendingPathComponent(certificateFilename))
+            try fileManager.copyItem(at: legacyIdentity, to: staging.appendingPathComponent(migratedIdentityFilename))
+        } else {
+            try generateIdentity(in: staging)
+        }
         do {
             try fileManager.moveItem(at: staging, to: identity)
         } catch {
@@ -143,7 +168,7 @@ final class TLSIdentityManager {
 
         let work = directory.appendingPathComponent("work", isDirectory: true)
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: false)
-        let authority = directory.appendingPathComponent("localhost-ca.pem")
+        let authority = directory.appendingPathComponent(certificateFilename)
         let authorityKey = work.appendingPathComponent("ca.key")
         let key = work.appendingPathComponent("localhost.key")
         let request = work.appendingPathComponent("localhost.csr")
@@ -181,7 +206,7 @@ final class TLSIdentityManager {
         try runOpenSSL(arguments: [
             "pkcs12", "-export", "-inkey", key.path, "-in", certificate.path,
             "-certfile", authority.path,
-            "-out", directory.appendingPathComponent("localhost-identity.p12").path,
+            "-out", directory.appendingPathComponent(identityFilename).path,
             "-passout", "pass:\(passphrase)"
         ])
         try FileManager.default.removeItem(at: work)

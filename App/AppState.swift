@@ -129,7 +129,7 @@ final class AppState: ObservableObject {
             let result = try tlsIdentityManager.trustCertificateForCurrentUser()
             switch result {
             case .installed:
-                certificateTrustMessage = "HTTPS certificate trusted for localhost in your user keychain."
+                certificateTrustMessage = "HTTPS certificate trusted in your user Keychain. Quit and reopen Firefox if it was already running."
             case .alreadyTrusted:
                 certificateTrustMessage = "HTTPS certificate is already trusted for localhost."
             }
@@ -218,6 +218,9 @@ final class AppState: ObservableObject {
         switch event {
         case .serverStarted(let httpPort, let httpsPort):
             serverStatus = "Running"
+            if certificateTrustMessage == nil, (try? tlsIdentityManager.isAuthorityTrustedForCurrentUser()) == false {
+                certificateTrustMessage = "For HTTPS, click Trust HTTPS Cert to trust this installation’s certificate."
+            }
             httpPortInput = String(httpPort)
             httpsPortInput = String(httpsPort)
             portMessage = "Listening on HTTP \(httpPort) and HTTPS \(httpsPort)."

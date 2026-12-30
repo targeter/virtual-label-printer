@@ -71,7 +71,9 @@ After launch, you will see a printer icon in the macOS menu bar. You can use Bro
 
 To use HTTPS with certificate verification, click **Trust HTTPS Cert** in the menu bar popover and connect to `https://localhost:9101`. The app adds its dedicated local CA to your user Keychain for SSL. It issues a single server certificate for `localhost` and the loopback IP addresses, then deletes the CA's private key.
 
-Click **Trust HTTPS Cert** again after updating from a version that used a self-signed server certificate. If Firefox still reports an unknown issuer, check that **Allow Firefox to automatically trust third-party root certificates you install** is enabled under **Settings → Privacy & Security → Certificates**.
+On a new installation, or when the app prompts you after an upgrade, click **Trust HTTPS Cert** and approve the macOS prompt. If Firefox was running, quit it completely and reopen it. Make sure **Allow Firefox to automatically trust third-party root certificates you install** is enabled under **Settings → Privacy & Security → Certificates**.
+
+If Firefox still shows `SEC_ERROR_UNKNOWN_ISSUER`, open **View Certificates → Authorities → Import** in those same settings. Select `~/Library/Application Support/VirtualLabelPrinter/localhost-tls-v3/localhost-ca.pem` and enable website trust for this CA.
 
 Check the listeners and certificate trust with:
 
