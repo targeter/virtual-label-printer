@@ -180,14 +180,12 @@ final class ServerController {
             return HTTPResponse(statusCode: 404, body: "No printers configured", additionalHeaders: corsHeaders)
         case ("POST", "/write"):
             handleWrite(request, localPort: localPort)
-            return jsonResponse(["status": "ok", "message": "Print captured by emulator"])
+            return browserPrintTransferResponse(body: "{}")
         case ("GET", "/read"), ("POST", "/read"):
             let hint = requestJSON(request).flatMap(extractTargetHint)
             let printer = resolvePrinter(for: request, localPort: localPort, targetHint: hint)
             let response = printer.map { printerSpool.read(from: $0.id) } ?? ""
-            var headers = corsHeaders
-            headers["Content-Type"] = "text/plain; charset=utf-8"
-            return HTTPResponse(statusCode: 200, body: response, additionalHeaders: headers)
+            return browserPrintTransferResponse(body: response)
         case ("GET", "/"):
             return HTTPResponse(statusCode: 200, body: "Virtual Label Printer", additionalHeaders: corsHeaders)
         default:
@@ -350,6 +348,12 @@ final class ServerController {
         }
 
         return []
+    }
+
+    private func browserPrintTransferResponse(body: String) -> HTTPResponse {
+        var headers = corsHeaders
+        headers["Content-Type"] = "text/html"
+        return HTTPResponse(statusCode: 200, body: body, additionalHeaders: headers)
     }
 
     private func jsonResponse<T: Encodable>(_ value: T) -> HTTPResponse {

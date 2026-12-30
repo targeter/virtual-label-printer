@@ -102,12 +102,12 @@ Before trusting the certificate, `curl -k https://localhost:9101/available` can 
 
 ## Simulate paper out
 
-1. In the menu bar app, find your printer under **Printers** and choose **Simulate Paper Out** from its submenu. The printer remains discoverable. Browser Print clients can write `~HS` and read its paper-out and pause flags.
+1. In the menu bar app, find your printer under **Printers** and choose **Simulate Paper Out** from its submenu. The printer remains discoverable. During paper-out it sends no `~HS` response, so Browser Print reads return HTTP 200 with an empty body after about 500 ms.
 2. Jobs accepted for the affected printer wait in arrival order. Other printers can still print.
 3. Open the same printer submenu and choose **Refill Paper**, then **Resume (FEED)**. Each waiting job produces one preview when rendering succeeds. A new request to print the same ZPL counts as another job.
 4. Quit the emulator to discard simulated faults and pending jobs.
 
-In CityHub Scan, enable the host-status check after printing to exercise this flow. The emulator supplies the `~HS` flags during paper-out so the client can show the paper warning.
+In CityHub Scan, enable the host-status check after printing to exercise this flow. CityHub Scan treats the empty `~HS` response as a host-status error. The Zebra Browser Print JavaScript SDK reports it as **Offline**.
 
 ## Notes
 

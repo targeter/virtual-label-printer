@@ -6,7 +6,7 @@ final class PrinterMediaOutTests: XCTestCase {
     private let httpPort: UInt16 = 9100
     private let httpsPort: UInt16 = 9101
 
-    func testCityHubScanHostStatusTargetsEachPrinterAndListener() throws {
+    func testPaperOutTimesOutAndStillAppearsInDiscovery() throws {
         let first = printer("Printer 1", dimensions: "3.94x1.97")
         let second = printer("Printer 2", dimensions: "3.94x5.91")
         let spool = PrinterSpool { _, _ in }
@@ -17,10 +17,21 @@ final class PrinterMediaOutTests: XCTestCase {
             let discovery = try request("GET", "/available", port: port, controller: controller)
             XCTAssertTrue(discovery.body.contains(uid(for: second, port: port)))
             XCTAssertEqual(try hostStatus(first, port: port, controller: controller), ["0", "0", "0400", "000"])
-            XCTAssertEqual(try hostStatus(second, port: port, controller: controller), ["1", "1", "1200", "000"])
+            let acknowledgment = try write("~HS\r\n", to: second, port: port, controller: controller)
+            XCTAssertEqual(acknowledgment.statusCode, 200)
+            XCTAssertEqual(acknowledgment.body, "{}")
+            XCTAssertEqual(acknowledgment.additionalHeaders["Content-Type"], "text/html")
+
+            let started = ProcessInfo.processInfo.systemUptime
+            let response = try read(from: second, port: port, controller: controller)
+            XCTAssertGreaterThanOrEqual(ProcessInfo.processInfo.systemUptime - started, 0.45)
+            XCTAssertEqual(response.statusCode, 200)
+            XCTAssertEqual(response.body, "")
+            XCTAssertEqual(response.additionalHeaders["Content-Type"], "text/html")
         }
 
-        // Each read drains only the status buffer of the device in the Browser Print payload.
+        // Buffered status stays with the addressed device and is consumed once.
+        XCTAssertEqual(spool.apply(.refill, to: second.id), .waitingForFeed)
         _ = try write("~HS\r\n", to: second, port: httpsPort, controller: controller)
         XCTAssertEqual(try read(from: first, port: httpsPort, controller: controller).body, "")
         XCTAssertFalse(try read(from: second, port: httpsPort, controller: controller).body.isEmpty)
@@ -50,7 +61,9 @@ final class PrinterMediaOutTests: XCTestCase {
         let three = "^XA^FDThree^FS^XZ"
 
         XCTAssertEqual(spool.apply(.simulatePaperOut, to: stalled.id), .paperOut)
-        XCTAssertEqual(try write(one, to: stalled, port: httpsPort, controller: controller).statusCode, 200)
+        let acknowledgment = try write(one, to: stalled, port: httpsPort, controller: controller)
+        XCTAssertEqual(acknowledgment.statusCode, 200)
+        XCTAssertEqual(acknowledgment.body, "{}")
         _ = try write(one, to: stalled, port: httpsPort, controller: controller)
         _ = try write(two, to: stalled, port: httpsPort, controller: controller)
         _ = try write(one, to: ready, port: httpsPort, controller: controller)
