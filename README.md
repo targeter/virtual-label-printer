@@ -78,6 +78,10 @@ After launch, you will see a printer icon in the macOS menu bar. You can use Bro
 - `http://127.0.0.1:9100`
 - `https://127.0.0.1:9101`
 
+On a clean installation, the setup guide opens automatically. It helps you configure printers, trust the local HTTPS CA, and verify the connection. **Skip Setup** is available throughout the guide. You can reopen it from **Setup Guide…** in the menu bar. While the guide is open, clicking the printer icon brings its window forward.
+
+Use **Open Browser Test** in the guide or menu bar to [test Browser Print in your browser](https://targeter.github.io/virtual-label-printer/). The test page discovers local printers and can send a sample label to the printer you choose. Look for its preview in Virtual Label Printer.
+
 To use HTTPS with certificate verification, open **Settings… → Connection** and click **Trust HTTPS Certificate**. Then connect to `https://localhost:9101`. The app adds its dedicated local CA to your user Keychain for SSL. It issues a single server certificate for `localhost` and the loopback IP addresses, then deletes the CA's private key.
 
 On a new installation, or when the app prompts you after an upgrade, click **Trust HTTPS Certificate** and approve the macOS prompt. If Firefox was running, quit it completely and reopen it. Make sure **Allow Firefox to automatically trust third-party root certificates you install** is enabled under **Settings → Privacy & Security → Certificates**.

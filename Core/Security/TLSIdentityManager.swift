@@ -108,7 +108,28 @@ final class TLSIdentityManager {
     }
 
     func isAuthorityTrustedForCurrentUser() throws -> Bool {
-        try isTrustedForSSL(loadAuthority(in: identityDirectory()))
+        let directory = try identityStorage().appendingPathComponent("localhost-tls-v3", isDirectory: true)
+        guard FileManager.default.fileExists(atPath: directory.path) else { return false }
+        return try isTrustedForSSL(loadAuthority(in: directory))
+    }
+
+    func hasExistingIdentity(legacyOnly: Bool = false) -> Bool {
+        let files = FileManager.default
+        guard let appSupport = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return false
+        }
+        return ["VirtualLabelPrinter", "ZebraBrowserPrintEmulator"].contains { appDirectory in
+            let storage = appSupport.appendingPathComponent(appDirectory, isDirectory: true)
+            var directories = [storage, storage.appendingPathComponent("localhost-tls-v2", isDirectory: true)]
+            if !legacyOnly {
+                directories.append(storage.appendingPathComponent("localhost-tls-v3", isDirectory: true))
+            }
+            return directories.contains { identity in
+                return [identityFilename, migratedIdentityFilename].contains { filename in
+                    files.fileExists(atPath: identity.appendingPathComponent(filename).path)
+                }
+            }
+        }
     }
 
     private func loadAuthority(in directory: URL) throws -> SecCertificate {
@@ -123,13 +144,16 @@ final class TLSIdentityManager {
         return certificate
     }
 
-    private func identityDirectory() throws -> URL {
-        let fileManager = FileManager.default
-        guard let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+    private func identityStorage() throws -> URL {
+        guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             throw TLSIdentityError.appSupportDirectoryUnavailable
         }
+        return appSupport.appendingPathComponent("VirtualLabelPrinter", isDirectory: true)
+    }
 
-        let storage = appSupport.appendingPathComponent("VirtualLabelPrinter", isDirectory: true)
+    private func identityDirectory() throws -> URL {
+        let fileManager = FileManager.default
+        let storage = try identityStorage()
         let identity = storage.appendingPathComponent("localhost-tls-v3", isDirectory: true)
         guard !fileManager.fileExists(atPath: identity.path) else {
             return identity
@@ -141,7 +165,7 @@ final class TLSIdentityManager {
         ])
         defer { try? fileManager.removeItem(at: staging) }
 
-        let legacy = appSupport.appendingPathComponent("ZebraBrowserPrintEmulator", isDirectory: true)
+        let legacy = storage.deletingLastPathComponent().appendingPathComponent("ZebraBrowserPrintEmulator", isDirectory: true)
             .appendingPathComponent(identity.lastPathComponent, isDirectory: true)
         let legacyCertificate = legacy.appendingPathComponent(certificateFilename)
         let legacyIdentity = legacy.appendingPathComponent(identityFilename)

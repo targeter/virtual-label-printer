@@ -170,7 +170,9 @@ private struct ConnectionSettingsPane: View {
             }
 
             Section("HTTPS Certificate") {
-                Button("Trust HTTPS Certificate", action: appState.trustHTTPSCertificate)
+                Button("Trust HTTPS Certificate") {
+                    appState.trustHTTPSCertificate()
+                }
 
                 if let message = appState.certificateTrustMessage {
                     Text(message)

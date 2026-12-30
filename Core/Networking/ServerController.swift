@@ -60,6 +60,8 @@ final class ServerController {
                     self.markReady(isHTTPS: false)
                 case .failed(let error):
                     self.onEvent(.serverFailed("HTTP \(self.httpPort): \(error.localizedDescription)"))
+                case .waiting(.posix(.EADDRINUSE)):
+                    self.onEvent(.serverFailed("HTTP port \(self.httpPort) is already in use."))
                 default:
                     break
                 }
@@ -72,6 +74,8 @@ final class ServerController {
                     self.markReady(isHTTPS: true)
                 case .failed(let error):
                     self.onEvent(.serverFailed("HTTPS \(self.httpsPort): \(error.localizedDescription)"))
+                case .waiting(.posix(.EADDRINUSE)):
+                    self.onEvent(.serverFailed("HTTPS port \(self.httpsPort) is already in use."))
                 default:
                     break
                 }

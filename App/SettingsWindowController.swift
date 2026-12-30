@@ -3,10 +3,18 @@ import SwiftUI
 
 @MainActor
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
-    private static let shared = SettingsWindowController()
+    private static var shared: SettingsWindowController?
 
     static func show() {
-        shared.showWindow(nil)
+        let controller = shared ?? SettingsWindowController()
+        shared = controller
+        controller.showWindow(nil)
+    }
+
+    static func closeIfVisible() {
+        if shared?.window?.isVisible == true {
+            shared?.close()
+        }
     }
 
     private init() {

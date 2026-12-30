@@ -22,6 +22,7 @@ final class AppState: ObservableObject {
 
     private(set) var httpPort: UInt16
     private(set) var httpsPort: UInt16
+    private(set) var shouldOpenSetupGuide: Bool
 
     private var controller: ServerController?
     private let tlsIdentityManager = TLSIdentityManager()
@@ -38,6 +39,7 @@ final class AppState: ObservableObject {
     private static let httpsPortDefaultsKey = "emulator.https-port"
     private static let printersDefaultsKey = "emulator.printers"
     private static let labelSizeDefaultsKey = "emulator.label-size"
+    private static let setupGuideDefaultsKey = "setupGuide.status"
 
     let labelSizeKeys = ["10x5", "10x15", "10x21"]
 
@@ -51,6 +53,20 @@ final class AppState: ObservableObject {
         httpPortInput = String(initialHTTPPort)
         httpsPortInput = String(initialHTTPSPort)
         printers = initialPrinters
+
+        let defaults = UserDefaults.standard
+        let existingSettings = [
+            Self.printersDefaultsKey, Self.labelSizeDefaultsKey,
+            Self.httpPortDefaultsKey, Self.httpsPortDefaultsKey
+        ].contains { defaults.object(forKey: $0) != nil }
+        let priorIdentity = tlsIdentityManager.hasExistingIdentity()
+        let setupStatus = defaults.string(forKey: Self.setupGuideDefaultsKey)
+        // Record first launch before the listeners can create their own TLS identity.
+        shouldOpenSetupGuide = setupStatus == "started" ||
+            (setupStatus == nil && !existingSettings && !priorIdentity)
+        if shouldOpenSetupGuide, setupStatus == nil {
+            defaults.set("started", forKey: Self.setupGuideDefaultsKey)
+        }
     }
 
     func startIfNeeded() {
@@ -94,10 +110,56 @@ final class AppState: ObservableObject {
     }
 
     func addPrinter() {
-        let nextIndex = (printers.map { Self.trailingNumber(in: $0.name) }.compactMap { $0 }.max() ?? 0) + 1
-        printers.append(PrinterConfig(id: UUID(), name: "Printer \(nextIndex)", labelSizeKey: "10x5"))
+        let printer = newPrinter(after: printers)
+        printers.append(printer)
         persistPrinters()
-        restartServer(message: "Added printer Printer \(nextIndex).")
+        restartServer(message: "Added printer \(printer.name).")
+    }
+
+    func newPrinter(after printers: [PrinterConfig]) -> PrinterConfig {
+        let lastIndex = printers.compactMap { Self.trailingNumber(in: $0.name) }.max() ?? 0
+        let nextIndex = lastIndex == Int.max ? printers.count + 1 : lastIndex + 1
+        return PrinterConfig(id: UUID(), name: "Printer \(nextIndex)", labelSizeKey: "10x5")
+    }
+
+    func saveSetupPrinters(_ draft: [PrinterConfig]) {
+        guard !draft.isEmpty else { return }
+        let saved = draft.map { printer in
+            let name = printer.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            return PrinterConfig(id: printer.id, name: name.isEmpty ? "Printer" : name, labelSizeKey: printer.labelSizeKey)
+        }
+        let changed = saved != printers
+        printers = saved
+        let ids = Set(saved.map(\.id))
+        printerMediaStates = printerMediaStates.filter { ids.contains($0.key) }
+        persistPrinters()
+        if changed {
+            restartServer(message: "Updated setup printers.")
+        }
+    }
+
+    func finishSetupGuide() {
+        shouldOpenSetupGuide = false
+        UserDefaults.standard.set("finished", forKey: Self.setupGuideDefaultsKey)
+    }
+
+    func openBrowserTest() {
+        var link = URLComponents()
+        link.scheme = "https"
+        link.host = "targeter.github.io"
+        link.path = "/virtual-label-printer/"
+        link.fragment = "port=\(httpsPort)"
+        if let url = link.url {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    func isHTTPSAuthorityTrusted() throws -> Bool {
+        try tlsIdentityManager.isAuthorityTrustedForCurrentUser()
+    }
+
+    var hasLegacyHTTPSIdentity: Bool {
+        tlsIdentityManager.hasExistingIdentity(legacyOnly: true)
     }
 
     func removePrinter(id: UUID) {
@@ -141,17 +203,20 @@ final class AppState: ObservableObject {
         windowManager.presentWindow()
     }
 
-    func trustHTTPSCertificate() {
+    @discardableResult
+    func trustHTTPSCertificate() -> Bool {
         do {
             let result = try tlsIdentityManager.trustCertificateForCurrentUser()
             switch result {
             case .installed:
-                certificateTrustMessage = "HTTPS certificate trusted in your user Keychain. Quit and reopen Firefox if it was already running."
+                certificateTrustMessage = "The local HTTPS CA is trusted in your user Keychain."
             case .alreadyTrusted:
-                certificateTrustMessage = "HTTPS certificate is already trusted for localhost."
+                certificateTrustMessage = "The local HTTPS CA is already trusted."
             }
+            return true
         } catch {
             certificateTrustMessage = "Failed to trust certificate: \(error.localizedDescription)"
+            return false
         }
     }
 

@@ -21,6 +21,7 @@ let package = Package(
                 "AGENTS.md",
                 "App/AGENTS.md",
                 "App/Resources",
+                "BrowserTest",
                 "Casks",
                 "README.md",
                 "Tests",

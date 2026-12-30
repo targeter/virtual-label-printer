@@ -1,82 +1,187 @@
-import SwiftUI
 import AppKit
 import Sparkle
 
 @main
-struct VirtualLabelPrinterApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var appState = AppState.shared
-
-    init() {
-        AppState.shared.startIfNeeded()
-    }
-
-    var body: some Scene {
-        MenuBarExtra {
-            Text("Server: \(appState.serverStatus)")
-
-            Section("Printers") {
-                ForEach(appState.printers) { printer in
-                    printerMenu(for: printer)
-                }
-            }
-
-            Divider()
-
-            Button {
-                appState.showLabelWindow()
-            } label: {
-                Label("Show Labels", systemImage: "doc.text.magnifyingglass")
-            }
-
-            Button {
-                SettingsWindowController.show()
-            } label: {
-                Label("Settings…", systemImage: "gearshape")
-            }
-            .keyboardShortcut(",", modifiers: .command)
-
-            Divider()
-
-            if let updaterController = appDelegate.updaterController {
-                CheckForUpdatesButton(controller: updaterController)
-            }
-
-            Button("Quit Virtual Label Printer") {
-                NSApp.terminate(nil)
-            }
-            .keyboardShortcut("q", modifiers: .command)
-        } label: {
-            Image(nsImage: Self.menuBarIcon)
-                .accessibilityLabel("Virtual Label Printer")
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
+    static func main() {
+        let application = NSApplication.shared
+        let delegate = AppDelegate()
+        application.setActivationPolicy(.accessory)
+        application.delegate = delegate
+        application.mainMenu = delegate.makeMainMenu()
+        withExtendedLifetime(delegate) {
+            application.run()
         }
-        .menuBarExtraStyle(.menu)
     }
 
-    private func printerMenu(for printer: AppState.PrinterConfig) -> some View {
+    private let appState = AppState.shared
+    private let statusMenu = NSMenu()
+    private var statusItem: NSStatusItem?
+    private var setupWindow: SetupGuideWindow?
+
+    private(set) lazy var updaterController: SPUStandardUpdaterController? = {
+        #if DEBUG
+        return nil
+        #else
+        guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return nil }
+        return SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        #endif
+    }()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+        appState.startIfNeeded()
+        _ = updaterController
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = Self.menuBarIcon
+        item.button?.setAccessibilityLabel("Virtual Label Printer")
+        statusMenu.delegate = self
+        item.menu = statusMenu
+        statusItem = item
+
+        if appState.shouldOpenSetupGuide {
+            showSetup(at: .welcome)
+        }
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let status = NSMenuItem(title: "Server: \(appState.serverStatus)", action: nil, keyEquivalent: "")
+        status.isEnabled = false
+        menu.addItem(status)
+
+        if #available(macOS 14.0, *) {
+            menu.addItem(.sectionHeader(title: "Printers"))
+        } else {
+            menu.addItem(NSMenuItem(title: "Printers", action: nil, keyEquivalent: ""))
+        }
+        for printer in appState.printers {
+            menu.addItem(printerMenu(for: printer))
+        }
+
+        menu.addItem(.separator())
+        if (try? appState.isHTTPSAuthorityTrusted()) == false {
+            addAction("Set Up HTTPS Certificate…", #selector(openCertificateSetup), to: menu)
+        }
+        addAction("Show Labels", #selector(showLabels), to: menu)
+        addAction("Setup Guide…", #selector(openSetup), to: menu)
+        addAction("Open Browser Test", #selector(openBrowserTest), to: menu)
+        addAction("Settings…", #selector(openSettings), key: ",", to: menu)
+
+        menu.addItem(.separator())
+        if updaterController != nil {
+            addAction("Check for Updates…", #selector(checkForUpdates), to: menu)
+        }
+        addAction("Quit Virtual Label Printer", #selector(quit), key: "q", to: menu)
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(checkForUpdates) {
+            return updaterController?.updater.canCheckForUpdates == true
+        }
+        return true
+    }
+
+    private func makeMainMenu() -> NSMenu {
+        let mainMenu = NSMenu()
+
+        let app = NSMenuItem()
+        let appMenu = NSMenu()
+        addAction("Quit Virtual Label Printer", #selector(quit), key: "q", to: appMenu)
+        app.submenu = appMenu
+        mainMenu.addItem(app)
+
+        let edit = NSMenuItem()
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = editMenu.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.submenu = editMenu
+        mainMenu.addItem(edit)
+
+        let window = NSMenuItem()
+        let windowMenu = NSMenu(title: "Window")
+        windowMenu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        window.submenu = windowMenu
+        mainMenu.addItem(window)
+        return mainMenu
+    }
+
+    private func printerMenu(for printer: AppState.PrinterConfig) -> NSMenuItem {
         let title: String
         let actionTitle: String
-        let action: PrinterMediaState.Action
         switch appState.mediaState(for: printer.id) {
         case .ready:
             title = printer.name
             actionTitle = "Simulate Paper Out"
-            action = .simulatePaperOut
         case .paperOut:
             title = "\(printer.name) (Paper Out)"
             actionTitle = "Refill Paper"
-            action = .refill
         case .waitingForFeed:
             title = "\(printer.name) (Waiting for FEED)"
             actionTitle = "Resume (FEED)"
-            action = .feed
         }
 
-        return Menu(title) {
-            Button(actionTitle) {
-                appState.applyMediaAction(action, to: printer.id)
-            }
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        let action = addAction(actionTitle, #selector(changePrinterMedia(_:)), to: submenu)
+        action.representedObject = printer.id
+        item.submenu = submenu
+        return item
+    }
+
+    @discardableResult
+    private func addAction(_ title: String, _ action: Selector, key: String = "", to menu: NSMenu) -> NSMenuItem {
+        let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+        item.target = self
+        return item
+    }
+
+    @objc private func changePrinterMedia(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? UUID else { return }
+        let action: PrinterMediaState.Action
+        switch appState.mediaState(for: id) {
+        case .ready: action = .simulatePaperOut
+        case .paperOut: action = .refill
+        case .waitingForFeed: action = .feed
         }
+        appState.applyMediaAction(action, to: id)
+    }
+
+    @objc private func showLabels() { appState.showLabelWindow() }
+    @objc private func openSettings() { SettingsWindowController.show() }
+    @objc private func openBrowserTest() { appState.openBrowserTest() }
+    @objc private func checkForUpdates() { updaterController?.checkForUpdates(nil) }
+    @objc private func quit() { NSApp.terminate(nil) }
+
+    @objc private func openSetup() { showSetup(at: .welcome) }
+    @objc private func openCertificateSetup() { showSetup(at: .certificate) }
+    @objc private func bringSetupForward() { setupWindow?.showWindow(nil) }
+
+    private func showSetup(at step: SetupGuideView.Step) {
+        if let setupWindow {
+            setupWindow.showWindow(nil)
+            return
+        }
+
+        SettingsWindowController.closeIfVisible()
+        let guide = SetupGuideWindow(appState: appState, step: step) { [weak self] in
+            guard let self else { return }
+            self.statusItem?.menu = self.statusMenu
+            self.setupWindow = nil
+        }
+        setupWindow = guide
+        statusItem?.menu = nil
+        statusItem?.button?.target = self
+        statusItem?.button?.action = #selector(bringSetupForward)
+        guide.showWindow(nil)
     }
 
     private static let menuBarIcon: NSImage = {
@@ -108,34 +213,4 @@ struct VirtualLabelPrinterApp: App {
         image.isTemplate = true
         return image
     }()
-}
-
-@MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
-    private(set) lazy var updaterController: SPUStandardUpdaterController? = {
-        #if DEBUG
-        return nil
-        #else
-        guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return nil }
-        return SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
-        #endif
-    }()
-
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory)
-        _ = updaterController
-    }
-}
-
-private struct CheckForUpdatesButton: View {
-    let controller: SPUStandardUpdaterController
-    @State private var canCheckForUpdates = false
-
-    var body: some View {
-        Button("Check for Updates…") {
-            controller.checkForUpdates(nil)
-        }
-        .disabled(!canCheckForUpdates)
-        .onReceive(controller.updater.publisher(for: \.canCheckForUpdates)) { canCheckForUpdates = $0 }
-    }
 }
