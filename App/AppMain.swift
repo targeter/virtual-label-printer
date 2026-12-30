@@ -60,7 +60,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 private struct MenuContentView: View {
     @EnvironmentObject private var appState: AppState
-    @State private var printerRowsHeight: CGFloat?
     private let maxPrinterRowsHeight: CGFloat = 220
 
     var body: some View {
@@ -73,11 +72,14 @@ private struct MenuContentView: View {
             Divider()
             Text("Printers")
                 .font(.subheadline.weight(.semibold))
-            ScrollView {
+            ViewThatFits(in: .vertical) {
                 printerRows
+                ScrollView {
+                    printerRows
+                }
+                .frame(height: maxPrinterRowsHeight)
             }
-            .frame(height: min(printerRowsHeight ?? maxPrinterRowsHeight, maxPrinterRowsHeight))
-            .onPreferenceChange(PrinterRowsHeightKey.self) { printerRowsHeight = $0 }
+            .frame(maxHeight: maxPrinterRowsHeight)
 
             Divider()
             HStack(spacing: 8) {
@@ -141,6 +143,7 @@ private struct MenuContentView: View {
         }
         .padding(12)
         .frame(width: 420)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var printerRows: some View {
@@ -149,19 +152,6 @@ private struct MenuContentView: View {
                 PrinterRowView(printer: printer)
             }
         }
-        .background {
-            GeometryReader { geometry in
-                Color.clear.preference(key: PrinterRowsHeightKey.self, value: geometry.size.height)
-            }
-        }
-    }
-}
-
-private struct PrinterRowsHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat? { nil }
-
-    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
-        value = nextValue() ?? value
     }
 }
 
