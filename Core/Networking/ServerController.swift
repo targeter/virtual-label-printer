@@ -7,7 +7,7 @@ final class ServerController {
     private let httpsPort: UInt16
     private let printers: [ServerPrinter]
     private let onEvent: (ServerEvent) -> Void
-    private let renderer = ZPLRenderer()
+    private let printerSpool: PrinterSpool
     private let tlsIdentityManager = TLSIdentityManager()
     private var httpListener: NWListener?
     private var httpsListener: NWListener?
@@ -16,10 +16,17 @@ final class ServerController {
     private var httpsReady = false
     private var didEmitStart = false
 
-    init(httpPort: UInt16, httpsPort: UInt16, printers: [ServerPrinter], onEvent: @escaping (ServerEvent) -> Void) {
+    init(
+        httpPort: UInt16,
+        httpsPort: UInt16,
+        printers: [ServerPrinter],
+        printerSpool: PrinterSpool,
+        onEvent: @escaping (ServerEvent) -> Void
+    ) {
         self.httpPort = httpPort
         self.httpsPort = httpsPort
         self.printers = printers
+        self.printerSpool = printerSpool
         self.onEvent = onEvent
     }
 
@@ -149,7 +156,7 @@ final class ServerController {
         }
     }
 
-    private func route(request: HTTPRequest?, localPort: UInt16) -> HTTPResponse {
+    func route(request: HTTPRequest?, localPort: UInt16) -> HTTPResponse {
         guard let request else {
             return HTTPResponse(statusCode: 400, body: "Invalid request")
         }
@@ -175,7 +182,12 @@ final class ServerController {
             handleWrite(request, localPort: localPort)
             return jsonResponse(["status": "ok", "message": "Print captured by emulator"])
         case ("GET", "/read"), ("POST", "/read"):
-            return HTTPResponse(statusCode: 200, body: "", additionalHeaders: corsHeaders)
+            let hint = requestJSON(request).flatMap(extractTargetHint)
+            let printer = resolvePrinter(for: request, localPort: localPort, targetHint: hint)
+            let response = printer.map { printerSpool.read(from: $0.id) } ?? ""
+            var headers = corsHeaders
+            headers["Content-Type"] = "text/plain; charset=utf-8"
+            return HTTPResponse(statusCode: 200, body: response, additionalHeaders: headers)
         case ("GET", "/"):
             return HTTPResponse(statusCode: 200, body: "Virtual Label Printer", additionalHeaders: corsHeaders)
         default:
@@ -184,25 +196,16 @@ final class ServerController {
     }
 
     private func handleWrite(_ request: HTTPRequest, localPort: UInt16) {
-        guard let payload = parseWritePayload(request) else {
+        guard let payload = parseWritePayload(request),
+              let printer = resolvePrinter(for: request, localPort: localPort, targetHint: payload.targetHint) else {
             return
         }
 
         let zpl = payload.zpl
-        let printer = resolvePrinter(for: request, localPort: localPort, targetHint: payload.targetHint)
-            ?? printers.first
-
-        guard zpl.contains("^XA") else {
-            return
-        }
-
-        guard let printer else { return }
-
-        Task.detached(priority: .userInitiated) { [weak self] in
-            guard let self else { return }
-            if let imageData = try? await self.renderer.render(zpl: zpl, labelDimensions: printer.labelDimensions) {
-                self.onEvent(.labelPreview(zpl: zpl, imageData: imageData, printerName: printer.name))
-            }
+        if zpl.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == "~HS" {
+            printerSpool.requestHostStatus(for: printer)
+        } else if zpl.contains("^XA") {
+            printerSpool.submit(zpl, to: printer)
         }
     }
 
@@ -211,15 +214,17 @@ final class ServerController {
             return nil
         }
 
-        if raw.first == "{",
-           let data = raw.data(using: .utf8),
-           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+        if let json = requestJSON(request) {
             let zpl = extractFirstString(from: json, keys: ["zpl", "data", "body", "content"]) ?? raw
             let target = extractTargetHint(from: json)
             return (zpl, target)
         }
 
         return (raw, nil)
+    }
+
+    private func requestJSON(_ request: HTTPRequest) -> [String: Any]? {
+        try? JSONSerialization.jsonObject(with: request.body) as? [String: Any]
     }
 
     private func resolvePrinter(for request: HTTPRequest, localPort: UInt16, targetHint: String?) -> ServerPrinter? {

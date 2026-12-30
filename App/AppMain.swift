@@ -14,7 +14,12 @@ struct VirtualLabelPrinterApp: App {
     var body: some Scene {
         MenuBarExtra {
             Text("Server: \(appState.serverStatus)")
-            Text(appState.printers.count == 1 ? "1 printer" : "\(appState.printers.count) printers")
+
+            Section("Printers") {
+                ForEach(appState.printers) { printer in
+                    printerMenu(for: printer)
+                }
+            }
 
             Divider()
 
@@ -46,6 +51,32 @@ struct VirtualLabelPrinterApp: App {
                 .accessibilityLabel("Virtual Label Printer")
         }
         .menuBarExtraStyle(.menu)
+    }
+
+    private func printerMenu(for printer: AppState.PrinterConfig) -> some View {
+        let title: String
+        let actionTitle: String
+        let action: PrinterMediaState.Action
+        switch appState.mediaState(for: printer.id) {
+        case .ready:
+            title = printer.name
+            actionTitle = "Simulate Paper Out"
+            action = .simulatePaperOut
+        case .paperOut:
+            title = "\(printer.name) (Paper Out)"
+            actionTitle = "Refill Paper"
+            action = .refill
+        case .waitingForFeed:
+            title = "\(printer.name) (Waiting for FEED)"
+            actionTitle = "Resume (FEED)"
+            action = .feed
+        }
+
+        return Menu(title) {
+            Button(actionTitle) {
+                appState.applyMediaAction(action, to: printer.id)
+            }
+        }
     }
 
     private static let menuBarIcon: NSImage = {

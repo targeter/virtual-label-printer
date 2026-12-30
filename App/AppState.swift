@@ -18,6 +18,7 @@ final class AppState: ObservableObject {
     @Published var portMessage: String?
     @Published var certificateTrustMessage: String?
     @Published var printers: [PrinterConfig]
+    @Published private var printerMediaStates: [UUID: PrinterMediaState] = [:]
 
     private(set) var httpPort: UInt16
     private(set) var httpsPort: UInt16
@@ -25,6 +26,11 @@ final class AppState: ObservableObject {
     private var controller: ServerController?
     private let tlsIdentityManager = TLSIdentityManager()
     private let windowManager = PreviewWindowManager()
+    private lazy var printerSpool = PrinterSpool { [weak self] printer, zpl in
+        if let imageData = try? await ZPLRenderer().render(zpl: zpl, labelDimensions: printer.labelDimensions) {
+            await self?.handle(event: .labelPreview(zpl: zpl, imageData: imageData, printerName: printer.name))
+        }
+    }
     private var started = false
     private static let defaultHTTPPort: UInt16 = 9100
     private static let defaultHTTPSPort: UInt16 = 9101
@@ -100,6 +106,7 @@ final class AppState: ObservableObject {
             return
         }
         printers.removeAll { $0.id == id }
+        printerMediaStates.removeValue(forKey: id)
         persistPrinters()
         restartServer(message: "Removed printer.")
     }
@@ -118,6 +125,16 @@ final class AppState: ObservableObject {
         printers[index].labelSizeKey = key
         persistPrinters()
         restartServer(message: "Updated printer paper sizes.")
+    }
+
+    func mediaState(for id: UUID) -> PrinterMediaState {
+        printerMediaStates[id] ?? .ready
+    }
+
+    func applyMediaAction(_ action: PrinterMediaState.Action, to id: UUID) {
+        if let state = printerSpool.apply(action, to: id) {
+            printerMediaStates[id] = state
+        }
     }
 
     func showLabelWindow() {
@@ -143,7 +160,13 @@ final class AppState: ObservableObject {
         let serverPrinters = printers.map {
             ServerPrinter(id: $0.id, name: $0.name, labelDimensions: Self.labelDimensionsByKey[$0.labelSizeKey] ?? "3.94x1.97")
         }
-        let controller = ServerController(httpPort: httpPort, httpsPort: httpsPort, printers: serverPrinters) { [weak self] event in
+        printerSpool.configure(printers: serverPrinters)
+        let controller = ServerController(
+            httpPort: httpPort,
+            httpsPort: httpsPort,
+            printers: serverPrinters,
+            printerSpool: printerSpool
+        ) { [weak self] event in
             Task { @MainActor in
                 self?.handle(event: event)
             }
