@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Check Browser Print connections and send a test label to Virtual Label Printer.">
+  <title>Virtual Label Printer · Browser Test</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="test.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Browser Print test</h1>
+      <p>Find printers in Virtual Label Printer and send a test label from this browser.</p>
+    </header>
+    <form id="connection">
+      <label for="port">Local HTTPS port</label>
+      <div class="controls">
+        <input id="port" type="number" min="1" max="65535" step="1" value="9101" required>
+        <button id="discover" type="submit">Find Printers</button>
+      </div>
+      <p id="address" class="address"></p>
+    </form>
+    <form id="print" hidden>
+      <label for="printer">Printer</label>
+      <div class="controls">
+        <select id="printer" required></select>
+        <button id="send" type="submit" class="primary">Print Test Label</button>
+      </div>
+      <p>The emulator sends the sample ZPL to Labelary to render the preview.</p>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <details id="help">
+      <summary>Connection help</summary>
+      <ol>
+        <li>Start Virtual Label Printer and check the HTTPS port under Settings → Connection.</li>
+        <li>Use <strong>Trust HTTPS Certificate</strong> in Virtual Label Printer to trust its local CA.</li>
+        <li>If your browser asks for local network access, allow it for this page.</li>
+      </ol>
+      <p>If Firefox reports an unknown issuer, see the <a href="https://github.com/targeter/virtual-label-printer#readme">certificate instructions</a>.</p>
+    </details>
+  </main>
+</body>
+</html>
