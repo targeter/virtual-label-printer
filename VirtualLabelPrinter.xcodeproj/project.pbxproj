@@ -11,6 +11,7 @@
 		A17B0212C300000000000001 /* PrinterPrintSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17B0212C300000000000002 /* PrinterPrintSettings.swift */; };
 		7C4AFB9F7FA8416987C02210 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 7C4AFB9F7FA8416987C02212 /* Sparkle */; };
 		0777F87C1834FC0348A0F588 /* AppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D9B10BA6B7D53465E2F586 /* AppMain.swift */; };
+		548FB8FD195D4E49AC952192 /* LaunchSplash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F845A01676F4964933D5F42 /* LaunchSplash.swift */; };
 		1A1111111111111111111111 /* BrowserPrintAvailableResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111111 /* BrowserPrintAvailableResponse.swift */; };
 		1A1111111111111111111112 /* BrowserPrintDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111112 /* BrowserPrintDevice.swift */; };
 		1A1111111111111111111113 /* ServerEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111113 /* ServerEvent.swift */; };
@@ -45,6 +46,7 @@
 		B75DB5C211D8C710CF816424 /* AppIcon.icns */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.icns; name = AppIcon.icns; path = App/Resources/AppIcon.icns; sourceTree = "<group>"; };
 		E473BCF09ECF38E8D06DD603 /* TLSIdentityManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TLSIdentityManager.swift; path = Core/Security/TLSIdentityManager.swift; sourceTree = "<group>"; };
 		F8D9B10BA6B7D53465E2F586 /* AppMain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppMain.swift; path = App/AppMain.swift; sourceTree = "<group>"; };
+		6F845A01676F4964933D5F42 /* LaunchSplash.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LaunchSplash.swift; path = App/LaunchSplash.swift; sourceTree = "<group>"; };
 		F980F15C3F4E73EB43C86278 /* HTTPTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPTypes.swift; path = Core/Networking/HTTPTypes.swift; sourceTree = "<group>"; };
 		1B2222222222222222222221 /* SettingsWindowController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsWindowController.swift; path = App/SettingsWindowController.swift; sourceTree = "<group>"; };
 		1B2222222222222222222222 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsView.swift; path = App/SettingsView.swift; sourceTree = "<group>"; };
@@ -116,6 +118,7 @@
 			children = (
 				F8D9B10BA6B7D53465E2F586 /* AppMain.swift */,
 				0B82F65EC143328D2EE58E7A /* AppState.swift */,
+				6F845A01676F4964933D5F42 /* LaunchSplash.swift */,
 				1B2222222222222222222221 /* SettingsWindowController.swift */,
 				1B2222222222222222222222 /* SettingsView.swift */,
 				1B2222222222222222222223 /* SetupGuide.swift */,
@@ -267,6 +270,7 @@
 			files = (
 				0777F87C1834FC0348A0F588 /* AppMain.swift in Sources */,
 				8719789D8F313D878E552011 /* AppState.swift in Sources */,
+				548FB8FD195D4E49AC952192 /* LaunchSplash.swift in Sources */,
 				1A1111111111111111111111 /* BrowserPrintAvailableResponse.swift in Sources */,
 				1A1111111111111111111112 /* BrowserPrintDevice.swift in Sources */,
 				EF35AD978A1A8CBF29E07A08 /* HTTPTypes.swift in Sources */,

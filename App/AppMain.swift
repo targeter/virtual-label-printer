@@ -47,6 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         if appState.shouldOpenSetupGuide {
             showSetup(at: .welcome)
         }
+
+        LaunchSplash.show(menuBarIcon: Self.menuBarIcon)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {

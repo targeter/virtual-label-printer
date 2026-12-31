@@ -99,9 +99,15 @@ struct SettingsView: View {
 
 private struct GeneralSettingsPane: View {
     let updater: SPUUpdater?
+    @AppStorage(LaunchSplash.preferenceKey) private var showsSplash = LaunchSplash.defaultEnabled
 
     var body: some View {
         Form {
+            Section("Startup") {
+                Toggle("Show splash screen at launch", isOn: $showsSplash)
+                    .toggleStyle(.switch)
+            }
+
             Section("Software Updates") {
                 if let updater {
                     SoftwareUpdateControls(updater: updater)
