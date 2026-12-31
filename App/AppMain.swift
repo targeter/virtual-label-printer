@@ -33,6 +33,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         NSApp.setActivationPolicy(.accessory)
         appState.startIfNeeded()
         _ = updaterController
+        appState.openPrintSettings = { [weak self] printer in
+            self?.openPrintSettings(for: printer)
+        }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = Self.menuBarIcon
@@ -144,6 +147,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         addPrinterAction("Unreachable", .setUnreachable(!status.isUnreachable), to: submenu, printer: printer.id, checked: status.isUnreachable)
         submenu.addItem(.separator())
         addPrinterAction(mediaAction.0, mediaAction.1, to: submenu, printer: printer.id)
+        submenu.addItem(.separator())
+        addAction("Print Settings…", #selector(openPrinterSettings(_:)), to: submenu).representedObject = printer.id
+        addAction("Power Cycle", #selector(powerCycle(_:)), to: submenu).representedObject = printer.id
         item.submenu = submenu
         return item
     }
@@ -175,6 +181,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func changePrinterStatus(_ sender: NSMenuItem) {
         guard let selection = sender.representedObject as? PrinterMenuSelection else { return }
         appState.applyPrinterAction(selection.action, to: selection.printer)
+    }
+
+    @objc private func openPrinterSettings(_ sender: NSMenuItem) {
+        guard let printer = sender.representedObject as? UUID else { return }
+        openPrintSettings(for: printer)
+    }
+
+    private func openPrintSettings(for printer: UUID) {
+        guard appState.printers.contains(where: { $0.id == printer }) else { return }
+        appState.printSettingsPrinter = printer
+        openSettings()
+    }
+
+    @objc private func powerCycle(_ sender: NSMenuItem) {
+        guard let printer = sender.representedObject as? UUID else { return }
+        appState.powerCyclePrinter(printer)
     }
 
     @objc private func showAbout() {

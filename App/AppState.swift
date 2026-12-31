@@ -18,6 +18,10 @@ final class AppState: ObservableObject {
     @Published var portMessage: String?
     @Published var certificateTrustMessage: String?
     @Published var printers: [PrinterConfig]
+    @Published var printSettingsPrinter: UUID?
+    @Published private var printSettingsRevision = 0
+
+    var openPrintSettings: ((UUID) -> Void)?
 
     private(set) var httpPort: UInt16
     private(set) var httpsPort: UInt16
@@ -26,10 +30,8 @@ final class AppState: ObservableObject {
     private var controller: ServerController?
     private let tlsIdentityManager = TLSIdentityManager()
     private let windowManager = PreviewWindowManager()
-    private lazy var printerSpool = PrinterSpool { [weak self] printer, zpl in
-        if let document = try? await ZPLRenderer().render(zpl: zpl, labelDimensions: printer.labelDimensions) {
-            await self?.handle(event: .labelPreviews(zpl: zpl, document: document, printerName: printer.name))
-        }
+    private lazy var printerSpool = PrinterSpool(storage: .standard) { [weak self] printer, job in
+        await self?.processPrintJob(job, printer: printer)
     }
     private var started = false
     private static let defaultHTTPPort: UInt16 = 9100
@@ -193,6 +195,31 @@ final class AppState: ObservableObject {
         printerSpool.apply(action, to: id)
     }
 
+    func printSettings(for id: UUID) -> PrinterPrintSettings {
+        printerSpool.printSettings(for: id)
+    }
+
+    func setPrintDefault(_ value: Double, for setting: PrintSetting, printer id: UUID) {
+        printerSpool.setPrintDefault(value, for: setting, printer: id)
+        printSettingsChanged()
+    }
+
+    func powerCyclePrinter(_ id: UUID, clearSaved: Bool = false) {
+        printerSpool.restorePrintSettings(for: id, clearSaved: clearSaved)
+        printSettingsChanged()
+    }
+
+    private func printSettingsChanged() {
+        printSettingsRevision += 1
+    }
+
+    private func processPrintJob(_ job: PrintJob, printer: ServerPrinter) async {
+        printSettingsChanged()
+        let pages = await ZPLRenderer().render(job: job, labelDimensions: printer.labelDimensions)
+        windowManager.openPrinterSettings = { [weak self] in self?.openPrintSettings?($0) }
+        windowManager.show(job: job, printer: printer, pages: pages)
+    }
+
     func showLabelWindow() {
         windowManager.presentWindow()
     }
@@ -313,8 +340,6 @@ final class AppState: ObservableObject {
             lastRequestSummary = "Server failed: \(details)"
         case .request(let method, let path, let bodyPreview):
             lastRequestSummary = "\(method) \(path)\n\(bodyPreview)"
-        case .labelPreviews(let zpl, let document, let printerName):
-            windowManager.show(zpl: zpl, document: document, printerName: printerName)
         }
     }
 }

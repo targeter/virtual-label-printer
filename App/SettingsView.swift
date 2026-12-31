@@ -2,6 +2,7 @@ import SwiftUI
 import Sparkle
 
 struct SettingsView: View {
+    @EnvironmentObject private var appState: AppState
     let updater: SPUUpdater?
 
     private enum Pane: CaseIterable, Hashable {
@@ -36,6 +37,7 @@ struct SettingsView: View {
             currentPane
         } set: { pane in
             guard let pane, pane != currentPane else { return }
+            if pane != .printers { appState.printSettingsPrinter = nil }
             history = Array(history.prefix(historyIndex + 1)) + [pane]
             historyIndex = history.count - 1
         }
@@ -58,12 +60,20 @@ struct SettingsView: View {
                 case .general:
                     GeneralSettingsPane(updater: updater)
                 case .printers:
-                    PrinterSettingsPane()
+                    if let id = appState.printSettingsPrinter,
+                       let printer = appState.printers.first(where: { $0.id == id }) {
+                        PrinterPrintSettingsPane(printer: printer).id(id)
+                    } else {
+                        PrinterSettingsPane()
+                    }
                 case .connection:
                     ConnectionSettingsPane()
                 }
             }
             .navigationTitle(currentPane.title)
+        }
+        .onChange(of: appState.printSettingsPrinter) { id in
+            if id != nil { selection.wrappedValue = .printers }
         }
         .navigationSplitViewStyle(.balanced)
         .navigationTitle("Settings")
@@ -192,6 +202,17 @@ private struct PrinterSettingsFields: View {
             }
             .pickerStyle(.menu)
 
+            HStack {
+                Button("Print Settings…") { appState.printSettingsPrinter = printer.id }
+                let printSettings = appState.printSettings(for: printer.id)
+                let current = PrintSetting.allCases.filter { printSettings.current($0).source != nil }.count
+                let saved = printSettings.stored.saved.count
+                if current > 0 || saved > 0 {
+                    Text("\(current) current overrides · \(saved) saved")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
             Button("Remove Printer", role: .destructive) {
                 appState.removePrinter(id: printer.id)
             }
@@ -205,6 +226,153 @@ private struct PrinterSettingsFields: View {
         appState.updatePrinterName(id: printer.id, name: draftName)
         if let saved = appState.printers.first(where: { $0.id == printer.id }) {
             draftName = saved.name
+        }
+    }
+}
+
+private struct PrinterPrintSettingsPane: View {
+    @EnvironmentObject private var appState: AppState
+    let printer: AppState.PrinterConfig
+    @State private var confirmClear = false
+    @State private var onlyDifferences = false
+
+    var body: some View {
+        let settings = appState.printSettings(for: printer.id)
+        let rows = PrintSetting.allCases.filter { setting in
+            // Decimal defaults can differ from parsed ZPL values by floating-point rounding alone.
+            !onlyDifferences || abs(settings.current(setting).value - settings.defaultValue(setting)) > 1e-9
+        }
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Button {
+                    appState.printSettingsPrinter = nil
+                } label: {
+                    Label("All Printers", systemImage: "chevron.left")
+                }
+                .buttonStyle(.borderless)
+                Text(printer.name).font(.title2.weight(.semibold))
+                Text("ZD420 · 203 dpi").foregroundStyle(.secondary)
+                Toggle("Show only current values that differ from defaults", isOn: $onlyDifferences)
+
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
+                    GridRow {
+                        Text("Setting")
+                        PrintSettingsColumnHeader(
+                            title: "Default",
+                            explanation: "The value you configure for this printer. A power cycle uses this value when there is no saved value."
+                        )
+                        PrintSettingsColumnHeader(
+                            title: "Saved",
+                            explanation: "The value the printer stored with a command such as ^JUS. It survives a power cycle. A dash means no value has been saved."
+                        )
+                        PrintSettingsColumnHeader(
+                            title: "Current",
+                            explanation: "The value the printer is using now. ZPL can change it. A power cycle restores the saved value, or the default if none was saved."
+                        )
+                    }
+                    .font(.subheadline.weight(.semibold))
+
+                    Divider().gridCellUnsizedAxes(.horizontal)
+                    ForEach(rows) { setting in
+                        GridRow(alignment: .top) {
+                            Text(settingLabel(setting))
+                            defaultEditor(setting)
+                            settingValue(settings.stored.saved[setting], for: setting)
+                            settingValue(settings.current(setting), for: setting)
+                        }
+                    }
+                }
+                if rows.isEmpty {
+                    Text("All current values match their defaults.").foregroundStyle(.secondary)
+                }
+
+                Divider()
+                HStack {
+                    Button("Power Cycle") { appState.powerCyclePrinter(printer.id) }
+                    Button("Clear Saved Settings…", role: .destructive) { confirmClear = true }
+                        .disabled(settings.stored.saved.isEmpty)
+                }
+            }
+            .padding(18)
+        }
+        .confirmationDialog("Clear saved settings for \(printer.name)?", isPresented: $confirmClear) {
+            Button("Clear Saved Settings", role: .destructive) {
+                appState.powerCyclePrinter(printer.id, clearSaved: true)
+            }
+        } message: {
+            Text("Current settings will return to the printer’s defaults.")
+        }
+    }
+
+    @ViewBuilder
+    private func defaultEditor(_ setting: PrintSetting) -> some View {
+        let value = Binding(
+            get: { appState.printSettings(for: printer.id).defaultValue(setting) },
+            set: { appState.setPrintDefault($0, for: setting, printer: printer.id) }
+        )
+        if setting == .orientation {
+            Picker(setting.title, selection: value) {
+                Text("Normal").tag(0.0)
+                Text("180°").tag(1.0)
+            }
+            .labelsHidden()
+        } else {
+            TextField(settingLabel(setting), value: value, format: .number.precision(.fractionLength(0...1)))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .monospacedDigit()
+                .frame(minWidth: 50, idealWidth: 58, maxWidth: 72)
+                .accessibilityLabel("Default \(settingLabel(setting))")
+                .help("Allowed range: \(setting.display(setting.range.lowerBound)) to \(setting.display(setting.range.upperBound))")
+        }
+    }
+
+    @ViewBuilder
+    private func settingValue(_ value: PrintSettingValue?, for setting: PrintSetting) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value.map { setting.display($0.value, includingUnit: false) } ?? "—")
+                .monospacedDigit()
+            if let source = value?.source {
+                Text(source.summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .help(source.date.formatted())
+            }
+        }
+    }
+
+    private func settingLabel(_ setting: PrintSetting) -> String {
+        guard let unit = setting.unit else { return setting.title }
+        return "\(setting.title) (\(unit))"
+    }
+}
+
+private struct PrintSettingsColumnHeader: View {
+    let title: String
+    let explanation: String
+    @State private var showsHelp = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(title)
+            Button {
+                showsHelp.toggle()
+            } label: {
+                Image(systemName: "questionmark.circle")
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("About \(title)")
+            .help("About \(title)")
+            .popover(isPresented: $showsHelp, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title).font(.headline)
+                    Text(explanation).font(.body)
+                }
+                .frame(width: 230, alignment: .leading)
+                .padding(12)
+            }
         }
     }
 }

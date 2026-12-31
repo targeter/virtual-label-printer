@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A17B0212C200000000000001 /* PrinterSpool.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17B0212C200000000000002 /* PrinterSpool.swift */; };
+		A17B0212C300000000000001 /* PrinterPrintSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17B0212C300000000000002 /* PrinterPrintSettings.swift */; };
 		7C4AFB9F7FA8416987C02210 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 7C4AFB9F7FA8416987C02212 /* Sparkle */; };
 		0777F87C1834FC0348A0F588 /* AppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D9B10BA6B7D53465E2F586 /* AppMain.swift */; };
 		1A1111111111111111111111 /* BrowserPrintAvailableResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1111111111111111111111 /* BrowserPrintAvailableResponse.swift */; };
@@ -29,6 +30,7 @@
 
 /* Begin PBXFileReference section */
 		A17B0212C200000000000002 /* PrinterSpool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PrinterSpool.swift; path = Core/Models/PrinterSpool.swift; sourceTree = "<group>"; };
+		A17B0212C300000000000002 /* PrinterPrintSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PrinterPrintSettings.swift; path = Core/Models/PrinterPrintSettings.swift; sourceTree = "<group>"; };
 		00CC4A91FA24DB151C08468C /* ServerController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ServerController.swift; path = Core/Networking/ServerController.swift; sourceTree = "<group>"; };
 		07C940DA6F77ED9E3B628C5D /* VirtualLabelPrinter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VirtualLabelPrinter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0B82F65EC143328D2EE58E7A /* AppState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppState.swift; path = App/AppState.swift; sourceTree = "<group>"; };
@@ -79,6 +81,7 @@
 				1B1111111111111111111113 /* ServerEvent.swift */,
 				1B1111111111111111111114 /* ServerPrinter.swift */,
 				A17B0212C200000000000002 /* PrinterSpool.swift */,
+				A17B0212C300000000000002 /* PrinterPrintSettings.swift */,
 			);
 			name = Models;
 			sourceTree = "<group>";
@@ -275,6 +278,7 @@
 				65533E6EFF41C386F1B232B1 /* ServerController.swift in Sources */,
 				1A1111111111111111111114 /* ServerPrinter.swift in Sources */,
 				A17B0212C200000000000001 /* PrinterSpool.swift in Sources */,
+				A17B0212C300000000000001 /* PrinterPrintSettings.swift in Sources */,
 				797C3987ACDD9A595579567C /* TLSIdentityManager.swift in Sources */,
 				C1CF7BF17610B516592B6CD8 /* ZPLRenderer.swift in Sources */,
 			);

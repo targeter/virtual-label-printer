@@ -48,24 +48,42 @@ final class PrinterSpool {
         var waitingJobs: [Job] = []
         var activeJobID: UUID?
         var readBuffer = ""
+        var printSettings = PrinterPrintSettings()
     }
 
     private let condition = NSCondition()
     private static let readTimeout: TimeInterval = 0.5
-    private let printLabel: (ServerPrinter, String) async -> Void
+    private let printLabel: (ServerPrinter, PrintJob) async -> Void
+    private let storage: UserDefaults?
+    private static let settingsKey = "emulator.printer-print-settings"
+    private static let jobNumberKey = "emulator.print-job-number"
+    private var nextJobNumber: Int
     private var states: [UUID: PrinterState] = [:]
 
     init(printLabel: @escaping (ServerPrinter, String) async -> Void) {
-        self.printLabel = printLabel
+        self.storage = nil
+        self.nextJobNumber = 0
+        self.printLabel = { printer, job in await printLabel(printer, job.original) }
+    }
+
+    init(storage: UserDefaults, printJob: @escaping (ServerPrinter, PrintJob) async -> Void) {
+        self.storage = storage
+        self.nextJobNumber = storage.integer(forKey: Self.jobNumberKey)
+        self.printLabel = printJob
     }
 
     func configure(printers: [ServerPrinter]) {
         condition.withLock {
             let ids = Set(printers.map(\.id))
             states = states.filter { ids.contains($0.key) }
+            let stored: [UUID: StoredPrintSettings] = storage?.data(forKey: Self.settingsKey)
+                .flatMap { try? JSONDecoder().decode([UUID: StoredPrintSettings].self, from: $0) } ?? [:]
             for id in ids where states[id] == nil {
-                states[id] = PrinterState()
+                var state = PrinterState()
+                state.printSettings = PrinterPrintSettings(stored: stored[id] ?? StoredPrintSettings())
+                states[id] = state
             }
+            if stored.keys.contains(where: { !ids.contains($0) }) { persistSettings() }
             condition.broadcast()
         }
     }
@@ -87,6 +105,35 @@ final class PrinterSpool {
         }
     }
 
+    func printSettings(for id: UUID) -> PrinterPrintSettings {
+        condition.withLock { states[id]?.printSettings ?? PrinterPrintSettings() }
+    }
+
+    func setPrintDefault(_ value: Double, for setting: PrintSetting, printer id: UUID) {
+        condition.withLock {
+            states[id]?.printSettings.setDefault(value, for: setting)
+            persistSettings()
+        }
+    }
+
+    func restorePrintSettings(for id: UUID, clearSaved: Bool = false) {
+        condition.withLock {
+            if clearSaved {
+                states[id]?.printSettings.clearSaved()
+                persistSettings()
+            } else {
+                states[id]?.printSettings.restore()
+            }
+        }
+    }
+
+    // Called with the condition locked, alongside state changes.
+    private func persistSettings() {
+        guard let storage,
+              let data = try? JSONEncoder().encode(states.mapValues { $0.printSettings.stored }) else { return }
+        storage.set(data, forKey: Self.settingsKey)
+    }
+
     // A disconnected transport fails before it can accept any printer data.
     func write(_ zpl: String, to printer: ServerPrinter) -> Bool {
         condition.withLock {
@@ -106,7 +153,7 @@ final class PrinterSpool {
                 state.status.apply(.setPaused(false))
                 response = ""
             default:
-                if zpl.contains("^XA") {
+                if PrintJob.canProcess(zpl) {
                     state.waitingJobs.append(Job(printer: printer, zpl: zpl))
                 }
                 response = ""
@@ -172,9 +219,13 @@ final class PrinterSpool {
         let job = state.waitingJobs.removeFirst()
         let jobID = UUID()
         state.activeJobID = jobID
+        nextJobNumber += 1
+        storage?.set(nextJobNumber, forKey: Self.jobNumberKey)
+        let interpreted = PrintJob.interpret(job.zpl, number: nextJobNumber, settings: &state.printSettings)
         states[id] = state
+        if interpreted.didSave { persistSettings() }
         Task.detached(priority: .userInitiated) { [weak self, printLabel] in
-            await printLabel(job.printer, job.zpl)
+            await printLabel(job.printer, interpreted)
             guard let self else { return }
             self.condition.withLock {
                 guard self.states[id]?.activeJobID == jobID else { return }
