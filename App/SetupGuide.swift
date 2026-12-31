@@ -204,6 +204,8 @@ struct SetupGuideView: View {
                     detailRow("Create virtual printers", detail: "Choose your label sizes and which printer apps use by default.", icon: "printer")
                     Divider()
                     detailRow("Connect your browser", detail: "Set up local HTTPS and optionally send a sample label from your browser.", icon: "lock.shield")
+                    Divider()
+                    LaunchAtLoginControl()
                 }
                 .padding(8)
             }

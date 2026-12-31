@@ -1,3 +1,5 @@
+import AppKit
+import ServiceManagement
 import SwiftUI
 import Sparkle
 
@@ -104,8 +106,16 @@ private struct GeneralSettingsPane: View {
     var body: some View {
         Form {
             Section("Startup") {
-                Toggle("Show splash screen at launch", isOn: $showsSplash)
-                    .toggleStyle(.switch)
+                LaunchAtLoginControl()
+                Toggle(isOn: $showsSplash) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show splash screen on manual launch")
+                        Text("Automatic launches at login always skip the splash screen.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .toggleStyle(.switch)
             }
 
             Section("Software Updates") {
@@ -118,6 +128,58 @@ private struct GeneralSettingsPane: View {
             }
         }
         .settingsFormStyle()
+    }
+}
+
+struct LaunchAtLoginControl: View {
+    private let service = SMAppService.mainApp
+    @State private var status = SMAppService.Status.notRegistered
+    @State private var errorMessage: String?
+
+    private var isRegistered: Bool {
+        status == .enabled || status == .requiresApproval
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("Launch at login", isOn: Binding(get: { isRegistered }, set: setRegistered))
+                .toggleStyle(.switch)
+
+            if status == .requiresApproval {
+                Text("Allow Virtual Label Printer in System Settings to finish enabling launch at login.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button("Open Login Items", action: SMAppService.openSystemSettingsLoginItems)
+                    .controlSize(.small)
+            }
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .onAppear { status = service.status }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            status = service.status
+        }
+    }
+
+    private func setRegistered(_ registered: Bool) {
+        status = service.status
+        errorMessage = nil
+        guard registered != isRegistered else { return }
+
+        do {
+            if registered {
+                try service.register()
+            } else {
+                try service.unregister()
+            }
+        } catch {
+            errorMessage = "Could not change launch at login: \(error.localizedDescription)"
+        }
+        status = service.status
     }
 }
 

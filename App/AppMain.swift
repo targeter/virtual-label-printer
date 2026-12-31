@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import Sparkle
 
 @main
@@ -30,6 +31,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // AppKit is still handling the launch Apple event at this point.
+        let launchEvent = NSAppleEventManager.shared().currentAppleEvent
+        let isLoginLaunch = launchEvent?.eventID == kAEOpenApplication
+            && launchEvent?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+
         NSApp.setActivationPolicy(.accessory)
         appState.startIfNeeded()
         _ = updaterController
@@ -48,7 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             showSetup(at: .welcome)
         }
 
-        LaunchSplash.show(menuBarIcon: Self.menuBarIcon)
+        if !isLoginLaunch {
+            LaunchSplash.show(menuBarIcon: Self.menuBarIcon)
+        }
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
