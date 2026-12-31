@@ -74,6 +74,7 @@ curl https://localhost:9101/available
 
 Open **About Virtual Label Printer** in the menu bar menu to see the running
 app's version and build number and visit its GitHub repository.
+Choose **Changelog…** to read the published GitHub release notes in the app.
 
 Packaged release builds check for new GitHub releases automatically by default.
 Change that preference under **Settings → General → Software Updates**.

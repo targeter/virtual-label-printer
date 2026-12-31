@@ -85,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
         menu.addItem(.separator())
         addAction("About Virtual Label Printer", #selector(showAbout), to: menu)
+        addAction("Changelog…", #selector(showChangelog), to: menu)
         if updaterController != nil {
             addAction("Check for Updates…", #selector(checkForUpdates), to: menu)
         }
@@ -232,6 +233,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         ])
     }
 
+    @objc private func showChangelog() { ChangelogWindowController.show() }
     @objc private func showLabels() { appState.showLabelWindow() }
     @objc private func openSettings() { SettingsWindowController.show(updater: updaterController?.updater) }
     @objc private func openBrowserTest() { appState.openBrowserTest() }
