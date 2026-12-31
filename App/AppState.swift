@@ -27,8 +27,8 @@ final class AppState: ObservableObject {
     private let tlsIdentityManager = TLSIdentityManager()
     private let windowManager = PreviewWindowManager()
     private lazy var printerSpool = PrinterSpool { [weak self] printer, zpl in
-        if let imageData = try? await ZPLRenderer().render(zpl: zpl, labelDimensions: printer.labelDimensions) {
-            await self?.handle(event: .labelPreview(zpl: zpl, imageData: imageData, printerName: printer.name))
+        if let document = try? await ZPLRenderer().render(zpl: zpl, labelDimensions: printer.labelDimensions) {
+            await self?.handle(event: .labelPreviews(zpl: zpl, document: document, printerName: printer.name))
         }
     }
     private var started = false
@@ -313,8 +313,8 @@ final class AppState: ObservableObject {
             lastRequestSummary = "Server failed: \(details)"
         case .request(let method, let path, let bodyPreview):
             lastRequestSummary = "\(method) \(path)\n\(bodyPreview)"
-        case .labelPreview(let zpl, let imageData, let printerName):
-            windowManager.show(zpl: zpl, imageData: imageData, printerName: printerName)
+        case .labelPreviews(let zpl, let document, let printerName):
+            windowManager.show(zpl: zpl, document: document, printerName: printerName)
         }
     }
 }

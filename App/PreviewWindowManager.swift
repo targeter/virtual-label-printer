@@ -8,6 +8,8 @@ final class PreviewWindowManager: NSObject, NSWindowDelegate {
         let zpl: String
         let image: NSImage
         let printerName: String
+        let labelNumber: Int
+        let labelCount: Int
         var payloadExpanded: Bool
     }
 
@@ -22,14 +24,24 @@ final class PreviewWindowManager: NSObject, NSWindowDelegate {
         ? true
         : UserDefaults.standard.bool(forKey: payloadExpandedDefaultsKey)
 
-    func show(zpl: String, imageData: Data, printerName: String) {
-        guard let image = NSImage(data: imageData) else { return }
+    func show(zpl: String, document: CGPDFDocument, printerName: String) {
+        let labelCount = document.numberOfPages
+        let labels = (0..<labelCount).compactMap { index -> LabelItem? in
+            let labelNumber = index + 1
+            guard let image = labelImage(in: document, pageNumber: labelNumber) else { return nil }
+            return LabelItem(
+                id: UUID(), zpl: zpl, image: image, printerName: printerName,
+                labelNumber: labelNumber, labelCount: labelCount, payloadExpanded: defaultPayloadExpanded
+            )
+        }
+        guard !labels.isEmpty else { return }
         ensureWindow()
 
-        items.append(
-            LabelItem(id: UUID(), zpl: zpl, image: image, printerName: printerName, payloadExpanded: defaultPayloadExpanded)
-        )
-        rebuildList()
+        items.append(contentsOf: labels)
+        for label in labels {
+            appendCard(for: label)
+        }
+        clearAllButton?.isHidden = false
         if let window {
             if let screen = activeScreen(), !window.isVisible || !screen.visibleFrame.contains(window.frame) {
                 position(window: window, on: screen)
@@ -150,6 +162,7 @@ final class PreviewWindowManager: NSObject, NSWindowDelegate {
         window.contentView = root
         window.delegate = self
         self.window = window
+        rebuildList()
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -167,12 +180,17 @@ final class PreviewWindowManager: NSObject, NSWindowDelegate {
         }
 
         for item in items {
-            let card = makeCard(for: item)
-            listStack.addArrangedSubview(card)
-            card.widthAnchor.constraint(lessThanOrEqualTo: listStack.widthAnchor).isActive = true
+            appendCard(for: item)
         }
 
         clearAllButton?.isHidden = items.isEmpty
+    }
+
+    private func appendCard(for item: LabelItem) {
+        guard let listStack else { return }
+        let card = makeCard(for: item)
+        listStack.addArrangedSubview(card)
+        card.widthAnchor.constraint(lessThanOrEqualTo: listStack.widthAnchor).isActive = true
     }
 
     private func makeCard(for item: LabelItem) -> NSView {
@@ -189,7 +207,10 @@ final class PreviewWindowManager: NSObject, NSWindowDelegate {
         content.spacing = 8
         content.translatesAutoresizingMaskIntoConstraints = false
 
-        let title = NSTextField(labelWithString: item.printerName)
+        let titleText = item.labelCount > 1
+            ? "\(item.printerName) · Label \(item.labelNumber) of \(item.labelCount)"
+            : item.printerName
+        let title = NSTextField(labelWithString: titleText)
         title.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
 
         let closeImage = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Remove label")?.withSymbolConfiguration(.init(pointSize: 9, weight: .semibold)) ?? NSImage()
@@ -270,6 +291,27 @@ final class PreviewWindowManager: NSObject, NSWindowDelegate {
             cardWidth
         ])
         return card
+    }
+
+    private func labelImage(in document: CGPDFDocument, pageNumber: Int) -> NSImage? {
+        guard let page = document.page(at: pageNumber) else { return nil }
+        let bounds = page.getBoxRect(.mediaBox)
+        guard !bounds.isEmpty else { return nil }
+        // Keep the preview sizing based on the simulated printer's 8 dots/mm.
+        let dotsPerPoint = 8 * 25.4 / 72
+        let pageSize = abs(page.rotationAngle) % 180 == 90
+            ? NSSize(width: bounds.height * dotsPerPoint, height: bounds.width * dotsPerPoint)
+            : NSSize(width: bounds.width * dotsPerPoint, height: bounds.height * dotsPerPoint)
+
+        return NSImage(size: pageSize, flipped: false) { rect in
+            guard let page = document.page(at: pageNumber),
+                  let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.saveGState()
+            context.concatenate(page.getDrawingTransform(.mediaBox, rect: rect, rotate: 0, preserveAspectRatio: true))
+            context.drawPDFPage(page)
+            context.restoreGState()
+            return true
+        }
     }
 
     private func fittedImageSize(_ source: NSSize) -> NSSize {

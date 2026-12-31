@@ -106,7 +106,7 @@ The emulator supports `GET /available`, `GET /default`, `POST /write`, and `GET 
 - Requests to `/write` with a ZPL body containing `^XA` are treated as print jobs.
 - The emulator resolves the target printer from request hints (`uid` / `printer` / `device` / `name` in query/body/headers) and falls back to the first configured printer.
 - The emulator sends ZPL to Labelary for rendering using that printer's configured paper size.
-- A single preview window opens at the top right of the active display without taking focus. New labels append at the bottom with the receiving printer name and original ZPL. Remove individual labels with their circular close buttons or reopen the window with **Show Labels**.
+- A single preview window opens at the top right of the active display without taking focus. New labels append at the bottom with the receiving printer name and original ZPL. If a job contains multiple label formats or requests copies with `^PQ`, each label gets its own preview in print order, numbered within the job. Remove individual labels with their circular close buttons or reopen the window with **Show Labels**.
 
 ## Simulate printer faults
 
@@ -119,7 +119,7 @@ Open the menu bar app and choose a printer under **Printers**. You can combine f
 | **Unreachable** | The printer remains discoverable. Reads and writes targeting it return the Browser Print connection error (HTTP 500). Failed writes do not enter the printer queue. Jobs already accepted can continue printing. |
 | **Simulate Paper Out** | The printer accepts writes and holds jobs. `~HS` waits for the read timeout, and `~HQES` reports media out. Choose **Refill Paper**, then **Resume (FEED)** to release jobs. |
 
-A printer resumes its queued jobs in arrival order when its printing holds are cleared. Each successful render produces one preview, and a client re-sending a job submits another copy. Faults and queued jobs are cleared when the emulator quits.
+A printer resumes its queued jobs in arrival order when its printing holds are cleared. Each label rendered for a job produces one preview, and a client re-sending a job submits another copy of that job. Faults and queued jobs are cleared when the emulator quits.
 
 ## Notes
 
